@@ -57,6 +57,9 @@
   <!-- Chart.js & Lucide Icons -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Argon2id (hash-wasm) & Local QR Code Generator (TOTP MFA) -->
+  <script src="https://cdn.jsdelivr.net/npm/hash-wasm@4.11.0/dist/argon2.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
   <style>
     body {
@@ -114,7 +117,7 @@
   <datalist id="customerDatalist"></datalist>
 
   <!-- ========================================================= -->
-  <!-- ADMIN LOCK SCREEN OVERLAY (SHA-256 STATIC HTML GUARD)     -->
+  <!-- ADMIN LOCK SCREEN OVERLAY (ARGON2ID / SHA-256 GUARD)      -->
   <!-- ========================================================= -->
   <div id="adminLockOverlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso/95 backdrop-blur-md p-4">
     <div class="bg-alabaster rounded-3xl shadow-2xl border border-sandBorder max-w-sm w-full p-7 sm:p-8 space-y-5 text-center">
@@ -122,7 +125,7 @@
         <i data-lucide="shield-check" class="w-7 h-7"></i>
       </div>
       <div>
-        <p class="text-[10px] font-bold uppercase tracking-[0.22em] text-terracotta">NiagaTrack SaaS &bull; SHA-256</p>
+        <p class="text-[10px] font-bold uppercase tracking-[0.22em] text-terracotta">NiagaTrack SaaS &bull; Argon2id</p>
         <h2 class="text-2xl font-serif font-semibold text-espresso mt-1">Kunci Akses Admin</h2>
         <p class="text-xs text-espresso-muted mt-1">Masukkan PIN atau kata laluan untuk membuka paparan pengurusan Sentuhan Jelira.</p>
       </div>
@@ -132,12 +135,12 @@
           <input type="password" id="unlockPinInput" required autocomplete="current-password" placeholder="Masukkan PIN..." class="w-full bg-linen/60 border border-sandBorder rounded-xl px-4 py-2.5 text-sm text-espresso outline-none focus:border-terracotta" />
           <p id="unlockErrorMsg" class="hidden text-[11px] font-semibold text-clay mt-1.5"></p>
         </div>
-        <button type="submit" class="w-full bg-espresso hover:bg-espresso-dark text-linen font-semibold py-3 rounded-xl text-sm transition shadow-sm">
+        <button type="submit" id="unlockSubmitBtn" class="w-full bg-espresso hover:bg-espresso-dark text-linen font-semibold py-3 rounded-xl text-sm transition shadow-sm">
           Buka Kunci
         </button>
       </form>
       <p class="text-[10px] text-espresso-muted leading-relaxed">
-        Disahkan secara tempatan menggunakan hash kriptografi <strong>SHA-256</strong> (Sedia untuk GitHub Pages Static HTML).
+        Disahkan secara tempatan menggunakan hash kriptografi <strong>Argon2id (hash-wasm)</strong> &amp; sokongan <strong>SHA-256</strong> (Sedia untuk GitHub Pages Static HTML).
       </p>
     </div>
   </div>
@@ -355,7 +358,7 @@
           </button>
           <button onclick="openSecurityModal()" class="w-full flex items-center gap-2 text-left hover:text-alabaster transition">
             <span id="sidebarSecDot" class="w-2 h-2 rounded-full bg-sage"></span>
-            <span id="sidebarSecLabel">SHA-256: Aktif (GitHub Ready)</span>
+            <span id="sidebarSecLabel">Argon2id &amp; MFA TOTP</span>
           </button>
         </div>
       </div>
@@ -376,6 +379,10 @@
         </div>
 
         <div class="flex items-center gap-2 flex-wrap">
+          <button onclick="openAdminAuthOrSecurity()" id="headerAuthBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-linen hover:bg-sand border border-sandBorder text-espresso text-xs font-semibold transition">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-terracotta"></i>
+            <span id="headerAuthText">Log Masuk Admin</span>
+          </button>
           <button onclick="openCloudSyncModal()" id="headerCloudBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-linen hover:bg-sand border border-sandBorder text-espresso text-xs font-semibold transition">
             <span id="headerCloudDot" class="w-2 h-2 rounded-full bg-espresso-muted"></span>
             <i data-lucide="cloud" class="w-3.5 h-3.5 text-terracotta"></i>
@@ -1124,84 +1131,110 @@
           </div>
         </label>
 
-        <div id="fbStatusBox" class="p-3 rounded-xl bg-linen/70 border border-sandBorder text-xs space-y-1">
+        <div id="fbStatusBox" class="p-3 rounded-xl bg-linen/70 border border-sandBorder text-xs space-y-1.5">
           <div class="flex items-center justify-between">
             <span class="text-espresso-muted">Status Awan:</span>
             <span id="fbLastSyncText" class="font-semibold text-espresso">Belum disambungkan</span>
           </div>
           <div class="flex items-center justify-between text-[11px]">
-            <span class="text-espresso-muted">Projek / ID Pengguna:</span>
-            <span id="fbProjectUserText" class="font-mono text-espresso-light">-</span>
+            <span class="text-espresso-muted">Akaun Admin (Email/MFA):</span>
+            <span id="fbProjectUserText" class="font-mono text-espresso-light">Belum Log Masuk</span>
           </div>
-        </div>
-
-        <!-- Perlindungan Anti-Timpa Kosong & Snapshot Kecemasan -->
-        <div class="p-3.5 rounded-xl bg-sage-soft/70 border border-sage/30 space-y-2 text-xs">
-          <div class="flex items-center gap-2 font-semibold text-sage">
-            <i data-lucide="shield-check" class="w-4 h-4 shrink-0"></i>
-            <span>Perlindungan Anti-Timpa Kosong Aktif</span>
-          </div>
-          <p class="text-[11px] text-espresso-light leading-relaxed">
-            Auto-Sync menyekat penghantaran jika data pelayar kosong supaya rekod awan anda tidak pernah hilang secara tidak sengaja.
-          </p>
-          <div class="pt-2 border-t border-sage/20 flex items-center justify-between gap-2">
-            <div>
-              <span class="block text-[10px] uppercase tracking-wider text-espresso-muted font-bold">Snapshot Kecemasan Tempatan</span>
-              <span id="ssSnapshotInfo" class="text-[11px] font-semibold text-espresso">Belum ada snapshot</span>
-            </div>
-            <button type="button" onclick="restoreEmergencySnapshot()" class="px-3 py-1.5 rounded-lg bg-espresso hover:bg-espresso-dark text-linen text-[11px] font-semibold transition shrink-0">
-              Pulihkan
+          <div class="pt-1.5 border-t border-sandBorder/70 flex flex-wrap gap-2">
+            <button type="button" onclick="closeCloudSyncModal(); openAdminAuthModal();" id="fbOpenLoginBtn" class="px-3 py-1.5 rounded-lg bg-terracotta hover:bg-terracotta-dark text-alabaster text-[11px] font-semibold transition">
+              Log Masuk Admin (Email &amp; MFA)
+            </button>
+            <button type="button" onclick="closeCloudSyncModal(); openTotpEnrollModal();" id="fbEnrollMfaBtn" class="hidden px-3 py-1.5 rounded-lg bg-sage hover:opacity-90 text-alabaster text-[11px] font-semibold transition">
+              Daftar MFA (TOTP)
+            </button>
+            <button type="button" onclick="adminSignOut()" id="fbSignOutBtn" class="hidden px-3 py-1.5 rounded-lg bg-clay-soft text-clay text-[11px] font-semibold transition">
+              Log Keluar
             </button>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-          <button type="submit" class="px-4 py-2.5 rounded-xl bg-espresso hover:bg-espresso-dark text-linen text-xs font-semibold transition flex items-center justify-center gap-1.5">
-            <i data-lucide="cloud-upload" class="w-4 h-4 text-terracotta-soft"></i>
-            <span>Simpan &amp; Sambung</span>
-          </button>
-          <button type="button" onclick="pullStateFromFirestore(true)" class="px-4 py-2.5 rounded-xl bg-sage hover:opacity-90 text-alabaster text-xs font-semibold transition flex items-center justify-center gap-1.5">
-            <i data-lucide="cloud-download" class="w-4 h-4"></i>
-            <span>Tarik Data Awan</span>
+        <!-- Snapshot Kecemasan Tempatan -->
+        <div class="p-3 rounded-xl bg-terracotta-soft/40 border border-terracotta/30 text-xs flex items-center justify-between gap-2">
+          <div>
+            <span class="font-semibold text-espresso block">Snapshot Kecemasan Tempatan</span>
+            <span id="ssSnapshotInfo" class="text-[11px] text-espresso-muted">Belum ada snapshot</span>
+          </div>
+          <button type="button" onclick="restoreEmergencySnapshot()" class="px-3 py-1.5 rounded-lg bg-terracotta hover:bg-terracotta-dark text-alabaster text-[11px] font-semibold shrink-0 transition">
+            Pulihkan
           </button>
         </div>
 
-        <div class="pt-3 border-t border-sandBorder flex items-center justify-between gap-2">
-          <button type="button" onclick="disconnectFirebaseCloud()" class="text-xs font-semibold text-clay hover:underline">Putuskan Sambungan</button>
-          <button type="button" onclick="closeCloudSyncModal()" class="px-4 py-1.5 rounded-xl bg-sand hover:bg-sandBorder text-espresso text-xs font-semibold">Tutup</button>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-sandBorder">
+          <div class="flex flex-wrap gap-2">
+            <button type="submit" class="px-4 py-2 rounded-xl bg-espresso hover:bg-espresso-dark text-linen text-xs font-semibold transition">
+              Simpan &amp; Sambung
+            </button>
+            <button type="button" onclick="pullStateFromFirestore(true)" class="px-3.5 py-2 rounded-xl bg-sage hover:opacity-90 text-alabaster text-xs font-semibold transition">
+              Tarik Data dari Awan
+            </button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="disconnectFirebaseCloud()" class="text-xs font-semibold text-clay hover:underline">
+              Putuskan
+            </button>
+            <button type="button" onclick="closeCloudSyncModal()" class="px-3.5 py-2 rounded-xl bg-sand hover:bg-sandBorder text-espresso text-xs font-semibold transition">
+              Tutup
+            </button>
+          </div>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Security & SHA-256 Settings Modal (GitHub Static HTML Ready) -->
+  <!-- Security, Argon2id & Firebase MFA (TOTP) Settings Modal -->
   <div id="securityModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-sm p-4">
     <div class="bg-alabaster rounded-2xl shadow-xl border border-sandBorder max-w-lg w-full p-6 space-y-4 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-sandBorder pb-3">
         <div>
           <h3 class="text-lg font-serif font-semibold text-espresso flex items-center gap-2">
             <i data-lucide="shield-check" class="w-5 h-5 text-terracotta"></i>
-            Tetapan SHA-256 &amp; GitHub Static HTML
+            Keselamatan Argon2id &amp; MFA (TOTP)
           </h3>
-          <p class="text-xs text-espresso-muted">Pengesahan dokumen E-Consent &amp; kunci akses admin untuk hos statik (GitHub Pages).</p>
+          <p class="text-xs text-espresso-muted">Identity Platform MFA (Authenticator), Kunci PIN Argon2id &amp; Penyulitan Backup.</p>
         </div>
         <button onclick="closeSecurityModal()" class="p-1.5 rounded-lg text-espresso-muted hover:bg-linen"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
 
-      <!-- SHA-256 Engine Status -->
+      <!-- Firebase Identity Platform MFA TOTP Section -->
+      <div class="p-4 rounded-2xl bg-linen border border-sandBorder space-y-2.5 text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-bold uppercase tracking-wider text-terracotta">Firebase Admin Auth &amp; MFA TOTP</span>
+          <span id="secMfaStatusBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sand text-espresso">Belum Log Masuk</span>
+        </div>
+        <p id="secAdminEmailText" class="text-espresso-light">Sila log masuk dengan Emel &amp; Kata Laluan Admin untuk mengaktifkan penyelarasan Firestore &amp; MFA Authenticator.</p>
+        <div id="secEnrolledFactorsList" class="space-y-1.5 hidden"></div>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button type="button" id="secLoginAdminBtn" onclick="closeSecurityModal(); openAdminAuthModal();" class="px-3.5 py-2 rounded-xl bg-espresso hover:bg-espresso-dark text-linen text-xs font-semibold transition">
+            Log Masuk Admin
+          </button>
+          <button type="button" id="secEnrollTotpBtn" onclick="closeSecurityModal(); openTotpEnrollModal();" class="hidden px-3.5 py-2 rounded-xl bg-sage hover:opacity-90 text-alabaster text-xs font-semibold transition">
+            Daftar QR Code TOTP
+          </button>
+          <button type="button" id="secSignOutAdminBtn" onclick="adminSignOut()" class="hidden px-3.5 py-2 rounded-xl bg-clay-soft text-clay text-xs font-semibold transition">
+            Log Keluar
+          </button>
+        </div>
+      </div>
+
+      <!-- Argon2id & SHA-256 Engine Status -->
       <div class="p-3.5 rounded-xl bg-sage-soft/70 border border-sage/30 space-y-1.5 text-xs">
         <div class="flex items-center justify-between">
-          <span class="font-semibold text-espresso">Enjin Kriptografi SHA-256:</span>
+          <span class="font-semibold text-espresso">Enjin Kriptografi Argon2id + SHA-256:</span>
           <span id="secEngineBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sage text-alabaster">AKTIF</span>
         </div>
         <p id="secEngineDetail" class="text-[11px] text-espresso-light"></p>
         <p id="secContextDetail" class="text-[11px] text-espresso-muted"></p>
       </div>
 
-      <!-- Set Local Admin PIN (SHA-256) -->
+      <!-- Set Local Admin PIN (Argon2id) -->
       <form id="securityPinForm" class="space-y-3 border-b border-sandBorder pb-4">
-        <p class="text-xs font-bold uppercase tracking-wider text-terracotta">Kunci Akses Admin (Disimpan Sebagai Hash SHA-256)</p>
-        <p class="text-[11px] text-espresso-muted">Pautan E-Consent pelanggan (<code>?consent=cs_...</code>) kekal terbuka secara automatik tanpa meminta PIN.</p>
+        <p class="text-xs font-bold uppercase tracking-wider text-terracotta">Kunci Akses Admin Tempatan (Hash Argon2id)</p>
+        <p class="text-[11px] text-espresso-muted">Pautan E-Consent pelanggan (<code>?consent=cs_...</code>) kekal terbuka secara automatik tanpa meminta PIN atau log masuk.</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-espresso mb-1">PIN / Kata Laluan Baharu</label>
@@ -1214,8 +1247,8 @@
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
           <div class="flex gap-2">
-            <button type="submit" class="px-4 py-2 rounded-xl bg-espresso hover:bg-espresso-dark text-linen text-xs font-semibold transition">
-              Aktifkan Kunci SHA-256
+            <button type="submit" id="secSavePinBtn" class="px-4 py-2 rounded-xl bg-espresso hover:bg-espresso-dark text-linen text-xs font-semibold transition">
+              Aktifkan Kunci Argon2id
             </button>
             <button type="button" id="secLockNowBtn" onclick="lockAdminNow()" class="hidden px-3.5 py-2 rounded-xl bg-terracotta-soft text-terracotta text-xs font-semibold transition">
               Kunci Sekarang
@@ -1227,11 +1260,29 @@
         </div>
       </form>
 
+      <!-- Encrypted Backup (Argon2id + AES-256-GCM) -->
+      <div class="space-y-2.5 border-b border-sandBorder pb-4">
+        <p class="text-xs font-bold uppercase tracking-wider text-espresso">Penyulitan Data Sensitif (Argon2id + AES-256-GCM)</p>
+        <p class="text-[11px] text-espresso-muted leading-relaxed">
+          Muat turun atau pulihkan fail backup yang disulitkan menggunakan kekunci terbitan <strong>Argon2id</strong> (melindungi rekod PDPA pelanggan &amp; kewangan).
+        </p>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input type="password" id="secVaultPass" placeholder="Frasa laluan penyulitan (min. 6 aksara)..." class="flex-1 bg-linen/60 border border-sandBorder rounded-xl px-3 py-2 text-xs text-espresso outline-none focus:border-terracotta" />
+          <button type="button" onclick="exportEncryptedBackup()" class="px-3.5 py-2 rounded-xl bg-espresso hover:bg-espresso-dark text-linen text-xs font-semibold shrink-0 transition">
+            Eksport Disulitkan
+          </button>
+          <label class="px-3.5 py-2 rounded-xl bg-sand hover:bg-sandBorder text-espresso text-xs font-semibold text-center cursor-pointer shrink-0 transition">
+            Pulih (.enc)
+            <input type="file" accept=".json,.enc" onchange="importEncryptedBackup(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+
       <!-- Static GitHub Pages Hash Generator -->
       <div class="space-y-2.5">
-        <p class="text-xs font-bold uppercase tracking-wider text-espresso">Hash Kekal Untuk GitHub Pages (Static HTML)</p>
+        <p class="text-xs font-bold uppercase tracking-wider text-espresso">Hash Kekal Argon2id Untuk GitHub Pages (Static HTML)</p>
         <p class="text-[11px] text-espresso-muted leading-relaxed">
-          Untuk mengunci laman GitHub Pages kepada semua pelawat baharu, jana hash SHA-256 di bawah dan tampal ke dalam pemboleh ubah <code>STATIC_GITHUB_PIN_HASH</code> di bahagian atas <code>&lt;script&gt;</code> fail <code>index.html</code> anda.
+          Jana hash <strong>Argon2id</strong> (PHC format) di bawah dan tampal ke dalam pemboleh ubah <code>STATIC_GITHUB_PIN_HASH</code> di bahagian atas <code>&lt;script&gt;</code> fail <code>index.html</code> anda.
         </p>
         <div class="flex gap-2">
           <input type="text" id="secStaticHashOutput" readonly placeholder="Klik 'Jana Hash' selepas isi PIN di atas..." class="flex-1 bg-linen border border-sandBorder rounded-xl px-3 py-2 text-[11px] font-mono text-espresso outline-none" />
@@ -1243,6 +1294,141 @@
       <div class="flex justify-end pt-2 border-t border-sandBorder">
         <button type="button" onclick="closeSecurityModal()" class="px-4 py-1.5 rounded-xl bg-sand hover:bg-sandBorder text-espresso text-xs font-semibold">Tutup</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Firebase Admin Login & Native MFA (TOTP) Modal -->
+  <div id="adminAuthModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/70 backdrop-blur-sm p-4">
+    <div class="bg-alabaster rounded-3xl shadow-2xl border border-sandBorder max-w-md w-full p-6 sm:p-7 space-y-5">
+      <div class="flex items-start justify-between border-b border-sandBorder pb-3">
+        <div>
+          <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-terracotta">Firebase Identity Platform</p>
+          <h3 class="text-xl font-serif font-semibold text-espresso mt-0.5">Log Masuk Admin &amp; MFA</h3>
+        </div>
+        <button onclick="closeAdminAuthModal()" class="p-1.5 rounded-lg text-espresso-muted hover:bg-linen"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <!-- Inline Error Alert -->
+      <div id="adminAuthError" class="hidden p-3 rounded-xl bg-clay-soft border border-clay/30 text-clay text-xs font-semibold"></div>
+
+      <!-- Notice when Firebase Config not set -->
+      <div id="adminAuthNoCfgBox" class="hidden p-4 rounded-2xl bg-amberSpa-soft/70 border border-amberSpa/40 text-xs space-y-2.5">
+        <p class="font-semibold text-espresso">Konfigurasi Firebase belum dimasukkan.</p>
+        <p class="text-espresso-light">Sila tampal kod <code>firebaseConfig</code> terlebih dahulu melalui panel Firebase Cloud Sync.</p>
+        <button type="button" onclick="closeAdminAuthModal(); openCloudSyncModal();" class="px-3.5 py-2 rounded-xl bg-espresso text-linen text-xs font-semibold">
+          Buka Tetapan Firebase
+        </button>
+      </div>
+
+      <!-- Step 1: Email & Password -->
+      <form id="adminLoginForm" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-espresso mb-1">Emel Admin *</label>
+          <input type="email" id="adminLoginEmail" required autocomplete="email" placeholder="admin@sentuhanjelira.com" class="w-full bg-linen/60 border border-sandBorder rounded-xl px-3.5 py-2.5 text-sm text-espresso outline-none focus:border-terracotta" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-espresso mb-1">Kata Laluan *</label>
+          <input type="password" id="adminLoginPassword" required autocomplete="current-password" placeholder="Masukkan kata laluan..." class="w-full bg-linen/60 border border-sandBorder rounded-xl px-3.5 py-2.5 text-sm text-espresso outline-none focus:border-terracotta" />
+        </div>
+        <div class="pt-1 flex flex-col gap-2">
+          <button type="submit" id="adminLoginSubmitBtn" class="w-full bg-espresso hover:bg-espresso-dark text-linen font-semibold py-2.5 rounded-xl text-sm transition shadow-sm">
+            Log Masuk
+          </button>
+          <p class="text-[11px] text-espresso-muted text-center">
+            Jika MFA TOTP telah didaftarkan, kod 6-digit Authenticator akan diminta pada langkah seterusnya.
+          </p>
+        </div>
+      </form>
+
+      <!-- Step 2: 6-Digit TOTP Verification -->
+      <form id="adminMfaForm" class="hidden space-y-4">
+        <div class="p-3.5 rounded-2xl bg-linen border border-sandBorder text-xs space-y-1">
+          <p class="font-bold text-espresso flex items-center gap-1.5">
+            <i data-lucide="key-round" class="w-4 h-4 text-terracotta"></i>
+            Pengesahan 2-Langkah (TOTP Authenticator)
+          </p>
+          <p id="adminMfaHintText" class="text-espresso-muted">Buka aplikasi Authenticator anda dan masukkan kod 6-digit semasa.</p>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-espresso mb-1">Kod 6-Digit TOTP *</label>
+          <input type="text" id="adminMfaCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required placeholder="000000" class="w-full text-center tracking-[0.45em] font-mono text-xl font-bold bg-linen/70 border border-sandBorder rounded-xl px-4 py-3 text-espresso outline-none focus:border-terracotta" />
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="resetAdminAuthModalStep()" class="px-4 py-2.5 rounded-xl bg-sand hover:bg-sandBorder text-espresso text-xs font-semibold transition">
+            Kembali
+          </button>
+          <button type="submit" id="adminMfaSubmitBtn" class="flex-1 bg-terracotta hover:bg-terracotta-dark text-alabaster font-semibold py-2.5 rounded-xl text-sm transition shadow-sm">
+            Sahkan Kod MFA
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- One-Time Admin TOTP QR Code Enrollment Modal -->
+  <div id="totpEnrollModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/70 backdrop-blur-sm p-4">
+    <div class="bg-alabaster rounded-3xl shadow-2xl border border-sandBorder max-w-md w-full p-6 sm:p-7 space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-start justify-between border-b border-sandBorder pb-3">
+        <div>
+          <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-terracotta">Pendaftaran Sekali Sahaja</p>
+          <h3 class="text-xl font-serif font-semibold text-espresso mt-0.5">Daftar Authenticator (TOTP)</h3>
+        </div>
+        <button onclick="closeTotpEnrollModal()" class="p-1.5 rounded-lg text-espresso-muted hover:bg-linen"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div id="totpEnrollError" class="hidden p-3 rounded-xl bg-clay-soft border border-clay/30 text-clay text-xs font-semibold"></div>
+
+      <!-- Email Verification Guard (Required by Firebase Identity Platform) -->
+      <div id="totpVerifyEmailBox" class="hidden p-4 rounded-2xl bg-amberSpa-soft/70 border border-amberSpa/40 text-xs space-y-3">
+        <p class="font-bold text-espresso">Pengesahan Emel Diperlukan Sebelum Daftar MFA</p>
+        <p class="text-espresso-light leading-relaxed">
+          Firebase Identity Platform mewajibkan alamat emel admin disahkan terlebih dahulu sebelum mengaktifkan TOTP Authenticator.
+        </p>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="sendAdminEmailVerification()" class="px-3.5 py-2 rounded-xl bg-espresso text-linen text-xs font-semibold">
+            Hantar Emel Pengesahan
+          </button>
+          <button type="button" onclick="refreshTotpEnrollEligibility()" class="px-3.5 py-2 rounded-xl bg-sand text-espresso text-xs font-semibold">
+            Semak Semula Status
+          </button>
+        </div>
+      </div>
+
+      <!-- QR Code Generation & Verification Form -->
+      <form id="totpEnrollForm" class="hidden space-y-4">
+        <div class="p-4 rounded-2xl bg-linen border border-sandBorder text-center space-y-3">
+          <p class="text-xs text-espresso-light">
+            Imbas kod QR di bawah menggunakan <strong>Google Authenticator</strong>, <strong>Authy</strong>, atau <strong>Microsoft Authenticator</strong>.
+          </p>
+          <div id="totpQrContainer" class="mx-auto w-48 h-48 bg-alabaster p-2.5 rounded-2xl border border-sandBorder flex items-center justify-center">
+            <span class="text-xs text-espresso-muted">Menjana QR Code...</span>
+          </div>
+          <div class="space-y-1">
+            <p class="text-[10px] uppercase tracking-wider font-bold text-espresso-muted">Kekunci Rahsia Manual (Setup Key)</p>
+            <div class="flex items-center justify-center gap-1.5">
+              <code id="totpSecretKeyText" class="px-2.5 py-1 rounded-lg bg-alabaster border border-sandBorder text-[11px] font-mono font-bold text-espresso break-all">-</code>
+              <button type="button" onclick="copyTotpSecretKey()" class="px-2.5 py-1 rounded-lg bg-sand hover:bg-sandBorder text-espresso text-[11px] font-semibold shrink-0">Salin</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-espresso mb-1">Label Peranti Authenticator</label>
+          <input type="text" id="totpDeviceLabel" value="Authenticator Admin" required class="w-full bg-linen/60 border border-sandBorder rounded-xl px-3.5 py-2 text-xs text-espresso outline-none focus:border-terracotta" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-espresso mb-1">Masukkan Kod 6-Digit Untuk Mengesahkan *</label>
+          <input type="text" id="totpEnrollCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required placeholder="000000" class="w-full text-center tracking-[0.45em] font-mono text-xl font-bold bg-linen/70 border border-sandBorder rounded-xl px-4 py-2.5 text-espresso outline-none focus:border-terracotta" />
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-sandBorder">
+          <button type="button" onclick="closeTotpEnrollModal()" class="px-4 py-2 rounded-xl bg-sand hover:bg-sandBorder text-espresso text-xs font-semibold transition">Batal</button>
+          <button type="submit" id="totpEnrollSubmitBtn" class="px-5 py-2 rounded-xl bg-espresso hover:bg-espresso-dark text-linen text-xs font-semibold transition">
+            Sahkan &amp; Aktifkan MFA
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1716,16 +1902,27 @@
   </div>
 
   <!-- ========================================================= -->
-  <!-- FIREBASE v11.6.1 SDK MODULE BRIDGE                        -->
+  <!-- FIREBASE v11.6.1 SDK MODULE BRIDGE (EMAIL + MFA TOTP)     -->
   <!-- ========================================================= -->
   <script type="module">
     import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged,
+      multiFactor,
+      TotpMultiFactorGenerator,
+      getMultiFactorResolver,
+      sendEmailVerification,
+      reload
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     window.FB_SDK = {
       initializeApp, getApps, deleteApp,
-      getAuth, signInAnonymously, signInWithCustomToken,
+      getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
+      multiFactor, TotpMultiFactorGenerator, getMultiFactorResolver, sendEmailVerification, reload,
       getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection, getDocs
     };
     window.dispatchEvent(new Event('firebase-sdk-ready'));
@@ -1741,13 +1938,13 @@
     const SECURITY_KEY = 'niagatrack_sha256_security_v1';
     // =========================================================
     // TETAPAN GITHUB PAGES STATIC HTML (PILIHAN)
-    // 1. STATIC_GITHUB_PIN_HASH: Tampal hash SHA-256 (64 aksara)
-    //    untuk mengunci paparan Admin di GitHub Pages.
+    // 1. STATIC_GITHUB_PIN_HASH: Tampal hash Argon2id ($argon2id$...)
+    //    atau SHA-256 (64 aksara) untuk mengunci paparan Admin.
     // 2. STATIC_FIREBASE_CONFIG: Tampal objek firebaseConfig anda
     //    supaya telefon pelanggan (?consent=cs_...) terus bersambung
     //    ke Firestore secara automatik. Biarkan null jika guna modal.
     // =========================================================
-    const STATIC_GITHUB_PIN_HASH = '5cb0b7cc4cd490029d53f16562a08ea5c13015dc48fe93c8bd2e1a1a9a26b880';
+    const STATIC_GITHUB_PIN_HASH = '';
     const STATIC_FIREBASE_CONFIG = null;
     const STATIC_WORKSPACE_ID = 'sentuhan-jelira';
     const todayStr = new Date().toISOString().split('T')[0];
@@ -1801,11 +1998,15 @@
     let fbAuth = null;
     let fbUser = null;
     let fbAppId = STATIC_WORKSPACE_ID;
+    let fbUnsubAuth = null;
     let fbUnsubCore = null;
     let fbUnsubConsents = null;
     let fbSyncTimer = null;
     let fbIsApplyingRemote = false;
     let isClientOnlyMode = false;
+    let pendingMfaResolver = null;
+    let pendingMfaHint = null;
+    let pendingTotpSecret = null;
     const CLIENT_SESSION_ID = 'sess_' + Math.random().toString(36).slice(2, 10);
 
     let currentCrmFilter = 'ALL';
@@ -1952,6 +2153,185 @@
     async function computeSha256Short(text) {
       const fullHex = await computeSha256Hex(text);
       return fullHex.slice(0, 16);
+    }
+
+    // =========================================================
+    // ARGON2ID (hash-wasm) & AES-256-GCM CRYPTO ENGINE
+    // =========================================================
+    function getRandomBytes(len = 16) {
+      const buf = new Uint8Array(len);
+      if (window.crypto && window.crypto.getRandomValues) {
+        window.crypto.getRandomValues(buf);
+      } else {
+        for (let i = 0; i < len; i++) buf[i] = Math.floor(Math.random() * 256);
+      }
+      return buf;
+    }
+
+    function bytesToHex(bytes) {
+      return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function hexToBytes(hex) {
+      const clean = String(hex || '').replace(/[^a-f0-9]/gi, '');
+      const arr = new Uint8Array(clean.length / 2);
+      for (let i = 0; i < arr.length; i++) {
+        arr[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+      }
+      return arr;
+    }
+
+    function constantTimeEqual(a, b) {
+      const sa = String(a || '');
+      const sb = String(b || '');
+      if (sa.length !== sb.length) return false;
+      let diff = 0;
+      for (let i = 0; i < sa.length; i++) diff |= sa.charCodeAt(i) ^ sb.charCodeAt(i);
+      return diff === 0;
+    }
+
+    function isArgon2Available() {
+      return Boolean(window.hashwasm && typeof window.hashwasm.argon2id === 'function');
+    }
+
+    async function computeArgon2idEncoded(password) {
+      const salt = getRandomBytes(16);
+      if (isArgon2Available()) {
+        return await window.hashwasm.argon2id({
+          password: String(password),
+          salt,
+          parallelism: 1,
+          iterations: 3,
+          memorySize: 16384, // 16 MiB (seimbang untuk telefon & desktop)
+          hashLength: 32,
+          outputType: 'encoded'
+        });
+      }
+      // Fallback selamat PBKDF2-SHA256 jika CDN hash-wasm luar talian
+      if (window.crypto && window.crypto.subtle) {
+        const keyMat = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(password)), 'PBKDF2', false, ['deriveBits']);
+        const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 120000, hash: 'SHA-256' }, keyMat, 256);
+        return `$pbkdf2-sha256$i=120000$${bytesToHex(salt)}$${bytesToHex(new Uint8Array(bits))}`;
+      }
+      return await computeSha256Hex(String(password));
+    }
+
+    async function verifyPinAgainstHash(password, storedHash) {
+      const hashStr = String(storedHash || '').trim();
+      if (!hashStr) return false;
+
+      if (hashStr.startsWith('$argon2id$')) {
+        if (!isArgon2Available() || typeof window.hashwasm.argon2Verify !== 'function') {
+          throw new Error('Modul Argon2id (hash-wasm) gagal dimuatkan. Sila sambung ke internet dan muat semula halaman.');
+        }
+        return await window.hashwasm.argon2Verify({ password: String(password), hash: hashStr });
+      }
+
+      if (hashStr.startsWith('$pbkdf2-sha256$')) {
+        const parts = hashStr.split('$');
+        const iter = parseInt((parts[2] || '').replace('i=', ''), 10) || 120000;
+        const salt = hexToBytes(parts[3]);
+        const expectedHex = parts[4];
+        const keyMat = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(password)), 'PBKDF2', false, ['deriveBits']);
+        const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, keyMat, 256);
+        return constantTimeEqual(bytesToHex(new Uint8Array(bits)), expectedHex);
+      }
+
+      // Sokongan legasi 64-aksara SHA-256 hex
+      const sha = await computeSha256Hex(String(password));
+      return constantTimeEqual(sha.toLowerCase(), hashStr.toLowerCase());
+    }
+
+    async function deriveAesKeyFromPassword(password, saltBytes) {
+      if (!window.crypto || !window.crypto.subtle) {
+        throw new Error('Web Crypto AES-GCM memerlukan konteks HTTPS / localhost.');
+      }
+      let rawKeyBytes;
+      if (isArgon2Available()) {
+        rawKeyBytes = await window.hashwasm.argon2id({
+          password: String(password),
+          salt: saltBytes,
+          parallelism: 1,
+          iterations: 3,
+          memorySize: 16384,
+          hashLength: 32,
+          outputType: 'binary'
+        });
+      } else {
+        const keyMat = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(password)), 'PBKDF2', false, ['deriveBits']);
+        rawKeyBytes = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: saltBytes, iterations: 120000, hash: 'SHA-256' }, keyMat, 256));
+      }
+      return await crypto.subtle.importKey('raw', rawKeyBytes, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+    }
+
+    async function exportEncryptedBackup() {
+      const pass = document.getElementById('secVaultPass').value;
+      if (!pass || pass.length < 6) {
+        return showToast('Masukkan frasa laluan sekurang-kurangnya 6 aksara untuk menyulitkan backup.', 'warning');
+      }
+      try {
+        const salt = getRandomBytes(16);
+        const iv = getRandomBytes(12);
+        const aesKey = await deriveAesKeyFromPassword(pass, salt);
+        const plaintext = new TextEncoder().encode(JSON.stringify(state));
+        const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aesKey, plaintext);
+        const envelope = {
+          format: 'NIAGATRACK_ENCRYPTED_V1',
+          kdf: isArgon2Available() ? 'argon2id' : 'pbkdf2-sha256',
+          cipher: 'AES-256-GCM',
+          exportedAt: new Date().toISOString(),
+          salt: bytesToHex(salt),
+          iv: bytesToHex(iv),
+          ciphertext: bytesToHex(new Uint8Array(cipherBuf))
+        };
+        const blob = new Blob([JSON.stringify(envelope, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `NiagaTrack_Encrypted_${todayStr}.enc.json`;
+        a.click();
+        document.getElementById('secVaultPass').value = '';
+        showToast(`Backup disulitkan (${envelope.kdf.toUpperCase()} + AES-256-GCM) dimuat turun!`);
+      } catch (err) {
+        console.error('Encrypted backup error:', err);
+        showToast(err.message || 'Gagal menyulitkan backup.', 'error');
+      }
+    }
+
+    function importEncryptedBackup(event) {
+      const file = event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+      const pass = document.getElementById('secVaultPass').value;
+      if (!pass || pass.length < 6) {
+        return showToast('Masukkan frasa laluan penyulitan dalam kotak di sebelah dahulu sebelum memilih fail .enc.', 'warning');
+      }
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const env = JSON.parse(e.target.result);
+          if (!env || env.format !== 'NIAGATRACK_ENCRYPTED_V1' || !env.salt || !env.iv || !env.ciphertext) {
+            return showToast('Fail backup disulitkan tidak sah.', 'error');
+          }
+          const aesKey = await deriveAesKeyFromPassword(pass, hexToBytes(env.salt));
+          const plainBuf = await crypto.subtle.decrypt(
+            { name: 'AES-GCM', iv: hexToBytes(env.iv) },
+            aesKey,
+            hexToBytes(env.ciphertext)
+          );
+          const decoded = JSON.parse(new TextDecoder().decode(plainBuf));
+          saveEmergencySnapshot(state);
+          state = { ...state, ...decoded };
+          normalizeLoadedState();
+          saveState();
+          renderAll();
+          document.getElementById('secVaultPass').value = '';
+          closeSecurityModal();
+          showToast('Data berjaya dinyahsulit dan dipulihkan (Argon2id + AES-256-GCM)!');
+        } catch (err) {
+          showToast('Frasa laluan salah atau fail telah rosak.', 'error');
+        }
+      };
+      reader.readAsText(file);
     }
 
     function showToast(message, type = 'success') {
@@ -2146,13 +2526,30 @@
       const hText = document.getElementById('headerCloudText');
       const lastEl = document.getElementById('fbLastSyncText');
       const projEl = document.getElementById('fbProjectUserText');
+      const loginBtn = document.getElementById('fbOpenLoginBtn');
+      const enrollBtn = document.getElementById('fbEnrollMfaBtn');
+      const signOutBtn = document.getElementById('fbSignOutBtn');
 
+      const hasCfg = Boolean(fbConfigStore.firebaseConfig);
       const connected = Boolean(fbDb && fbUser);
-      const projName = fbConfigStore.firebaseConfig?.projectId || '-';
-      const uidStr = fbUser?.uid || '-';
-      if (projEl) projEl.textContent = connected ? `${projName} (${uidStr.slice(0, 8)}...)` : '-';
+      const enrolledFactors = (connected && window.FB_SDK?.multiFactor)
+        ? (window.FB_SDK.multiFactor(fbUser).enrolledFactors || [])
+        : [];
+      const hasMfa = enrolledFactors.length > 0;
 
-      if (!fbConfigStore.firebaseConfig) {
+      if (projEl) {
+        if (!hasCfg) projEl.textContent = '-';
+        else if (connected) projEl.textContent = `${fbUser.email || fbUser.uid.slice(0, 8)} (${hasMfa ? 'MFA TOTP Aktif' : 'MFA Belum Daftar'})`;
+        else projEl.textContent = 'Belum Log Masuk (Emel & MFA)';
+      }
+
+      if (loginBtn) loginBtn.classList.toggle('hidden', connected);
+      if (enrollBtn) enrollBtn.classList.toggle('hidden', !connected || hasMfa);
+      if (signOutBtn) signOutBtn.classList.toggle('hidden', !connected);
+
+      updateAdminAuthUI();
+
+      if (!hasCfg) {
         if (sDot) sDot.className = 'w-2 h-2 rounded-full bg-espresso-muted';
         if (sLabel) sLabel.textContent = 'Cloud Sync: Belum Sambung';
         if (hDot) hDot.className = 'w-2 h-2 rounded-full bg-espresso-muted';
@@ -2175,17 +2572,86 @@
         if (lastEl) lastEl.textContent = 'Gagal berhubung (semak Config & Rules)';
       } else if (connected) {
         if (sDot) sDot.className = 'w-2 h-2 rounded-full bg-sage';
-        if (sLabel) sLabel.textContent = 'Cloud Sync: Aktif (Real-Time)';
+        if (sLabel) sLabel.textContent = hasMfa ? 'Cloud Sync: Aktif (MFA)' : 'Cloud Sync: Aktif';
         if (hDot) hDot.className = 'w-2 h-2 rounded-full bg-sage';
         if (hText) hText.textContent = 'Cloud Aktif';
         if (lastEl) lastEl.textContent = fbConfigStore.lastSynced ? `Diselaras: ${fbConfigStore.lastSynced}` : 'Disambung (Real-Time)';
       } else {
         if (sDot) sDot.className = 'w-2 h-2 rounded-full bg-amberSpa';
-        if (sLabel) sLabel.textContent = 'Cloud Sync: Menyambung...';
+        if (sLabel) sLabel.textContent = 'Cloud Sync: Perlu Log Masuk';
         if (hDot) hDot.className = 'w-2 h-2 rounded-full bg-amberSpa';
-        if (hText) hText.textContent = 'Menyambung...';
-        if (lastEl) lastEl.textContent = 'Menyambung ke Firebase...';
+        if (hText) hText.textContent = 'Perlu Log Masuk';
+        if (lastEl) lastEl.textContent = 'Menunggu log masuk Admin (Emel + MFA)';
       }
+    }
+
+    function updateAdminAuthUI() {
+      const hAuthText = document.getElementById('headerAuthText');
+      const secMfaBadge = document.getElementById('secMfaStatusBadge');
+      const secEmailText = document.getElementById('secAdminEmailText');
+      const secFactorsEl = document.getElementById('secEnrolledFactorsList');
+      const secLoginBtn = document.getElementById('secLoginAdminBtn');
+      const secEnrollBtn = document.getElementById('secEnrollTotpBtn');
+      const secSignOutBtn = document.getElementById('secSignOutAdminBtn');
+
+      const signedIn = Boolean(fbUser);
+      const enrolled = (signedIn && window.FB_SDK?.multiFactor)
+        ? (window.FB_SDK.multiFactor(fbUser).enrolledFactors || [])
+        : [];
+      const hasMfa = enrolled.length > 0;
+
+      if (hAuthText) {
+        if (!signedIn) hAuthText.textContent = 'Log Masuk Admin';
+        else hAuthText.textContent = hasMfa ? 'Admin (MFA Aktif)' : 'Admin (Daftar MFA)';
+      }
+
+      if (secMfaBadge) {
+        if (!signedIn) {
+          secMfaBadge.textContent = 'Belum Log Masuk';
+          secMfaBadge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sand text-espresso';
+        } else if (hasMfa) {
+          secMfaBadge.textContent = 'MFA TOTP Aktif';
+          secMfaBadge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sage text-alabaster';
+        } else {
+          secMfaBadge.textContent = 'MFA Belum Daftar';
+          secMfaBadge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amberSpa text-alabaster';
+        }
+      }
+
+      if (secEmailText) {
+        if (!signedIn) {
+          secEmailText.textContent = 'Log masuk dengan Emel & Kata Laluan Admin untuk penyelarasan Firestore & pengesahan MFA TOTP.';
+        } else {
+          secEmailText.innerHTML = `Log masuk sebagai <strong>${escapeHtml(fbUser.email || fbUser.uid)}</strong> &bull; Emel: <strong>${fbUser.emailVerified ? 'Disahkan' : 'Belum Disahkan'}</strong>`;
+        }
+      }
+
+      if (secFactorsEl) {
+        if (enrolled.length) {
+          secFactorsEl.classList.remove('hidden');
+          secFactorsEl.innerHTML = enrolled.map(f => `
+            <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-alabaster border border-sandBorder text-[11px]">
+              <div>
+                <span class="font-bold text-espresso">${escapeHtml(f.displayName || 'Authenticator TOTP')}</span>
+                <span class="text-espresso-muted block">ID: ${escapeHtml(f.factorId)}</span>
+              </div>
+              <button type="button" onclick="confirmUnenrollMfa('${escapeHtml(f.uid)}')" class="text-clay font-semibold hover:underline">Nyahaktif</button>
+            </div>
+          `).join('');
+        } else {
+          secFactorsEl.classList.add('hidden');
+          secFactorsEl.innerHTML = '';
+        }
+      }
+
+      if (secLoginBtn) secLoginBtn.classList.toggle('hidden', signedIn);
+      if (secEnrollBtn) secEnrollBtn.classList.toggle('hidden', !signedIn);
+      if (secSignOutBtn) secSignOutBtn.classList.toggle('hidden', !signedIn);
+    }
+
+    function openAdminAuthOrSecurity() {
+      if (fbUser) openSecurityModal();
+      else openAdminAuthModal();
     }
 
     function stopFirestoreListeners() {
@@ -2220,6 +2686,7 @@
 
       try {
         stopFirestoreListeners();
+        if (typeof fbUnsubAuth === 'function') { fbUnsubAuth(); fbUnsubAuth = null; }
         updateCloudStatusUI('syncing');
 
         const existingApps = sdk.getApps();
@@ -2234,101 +2701,431 @@
           ? __app_id
           : (fbConfigStore.workspaceId || STATIC_WORKSPACE_ID).replace(/[^a-zA-Z0-9_-]/g, '_');
 
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          const cred = await sdk.signInWithCustomToken(fbAuth, __initial_auth_token);
-          fbUser = cred.user;
-        } else {
-          const cred = await sdk.signInAnonymously(fbAuth);
-          fbUser = cred.user;
+        // Mod Pelanggan (?consent=cs_...): Tidak guna Anonymous Auth & tidak minta log masuk Admin/MFA
+        if (isClientOnlyMode) {
+          fbUser = null;
+          updateCloudStatusUI('idle');
+          return true;
         }
 
-        if (!fbUser) throw new Error('Pengesahan Firebase gagal.');
+        // Mod Admin: Pantau sesi Email/Password + Identity Platform MFA secara automatik
+        await new Promise((resolve) => {
+          let settled = false;
+          fbUnsubAuth = sdk.onAuthStateChanged(fbAuth, (user) => {
+            if (user && !user.isAnonymous) {
+              fbUser = user;
+              updateCloudStatusUI('idle');
+              updateSecurityStatusUI();
+              attachFirestoreListeners();
+            } else {
+              fbUser = null;
+              stopFirestoreListeners();
+              updateCloudStatusUI('idle');
+              updateSecurityStatusUI();
+            }
+            if (!settled) {
+              settled = true;
+              resolve(true);
+            }
+          });
+        });
 
-        updateCloudStatusUI('idle');
-        // Jangan pasang listener admin jika dibuka oleh pelanggan melalui ?consent=...
-        if (!isClientOnlyMode) {
-          attachFirestoreListeners();
+        if (showSuccessToast) {
+          showToast(fbUser
+            ? 'Berjaya disambungkan ke Firebase Firestore (Admin Disahkan)!'
+            : 'Konfigurasi Firebase disimpan! Sila log masuk dengan Emel & Kata Laluan Admin.');
         }
-
-        if (showSuccessToast) showToast('Berjaya disambungkan ke Firebase Firestore (Real-Time)!');
         return true;
       } catch (err) {
         console.error('Firebase init error:', err);
         fbDb = null;
+        fbAuth = null;
         fbUser = null;
         updateCloudStatusUI('error');
-        if (showSuccessToast) showToast('Gagal menyambung Firebase. Semak Config & Anonymous Auth.', 'error');
+        if (showSuccessToast) showToast('Gagal memulakan Firebase. Semak firebaseConfig anda.', 'error');
         return false;
       }
     }
 
+    // =========================================================
+    // FIREBASE ADMIN EMAIL/PASSWORD & NATIVE MFA (TOTP) FLOW
+    // =========================================================
+    function showAdminAuthError(msg) {
+      const el = document.getElementById('adminAuthError');
+      if (!el) return;
+      if (!msg) {
+        el.textContent = '';
+        el.classList.add('hidden');
+      } else {
+        el.textContent = msg;
+        el.classList.remove('hidden');
+      }
+    }
+
+    function resetAdminAuthModalStep() {
+      pendingMfaResolver = null;
+      pendingMfaHint = null;
+      showAdminAuthError('');
+      const hasCfg = Boolean(fbConfigStore.firebaseConfig && fbAuth);
+      document.getElementById('adminAuthNoCfgBox').classList.toggle('hidden', hasCfg);
+      document.getElementById('adminLoginForm').classList.toggle('hidden', !hasCfg);
+      document.getElementById('adminMfaForm').classList.add('hidden');
+      document.getElementById('adminMfaCode').value = '';
+    }
+
+    function openAdminAuthModal() {
+      resetAdminAuthModalStep();
+      const modal = document.getElementById('adminAuthModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeAdminAuthModal() {
+      pendingMfaResolver = null;
+      pendingMfaHint = null;
+      const modal = document.getElementById('adminAuthModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function mapFirebaseAuthError(err) {
+      const code = err?.code || '';
+      if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+        return 'Emel atau kata laluan tidak sah. Sila semak semula.';
+      }
+      if (code === 'auth/too-many-requests') {
+        return 'Terlalu banyak percubaan log masuk. Sila cuba sebentar lagi.';
+      }
+      if (code === 'auth/invalid-verification-code' || code === 'auth/code-expired') {
+        return 'Kod 6-digit TOTP tidak sah atau telah tamat tempoh.';
+      }
+      if (code === 'auth/requires-recent-login') {
+        return 'Sesi lama dikesan. Sila log keluar dan log masuk semula sebelum mengubah MFA.';
+      }
+      if (code === 'auth/unverified-email') {
+        return 'Emel admin belum disahkan. Sila sahkan pautan dalam peti masuk emel anda dahulu.';
+      }
+      return err?.message || 'Ralat pengesahan Firebase berlaku.';
+    }
+
+    document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const sdk = window.FB_SDK;
+      if (!sdk || !fbAuth) {
+        return showAdminAuthError('Firebase belum disambungkan.');
+      }
+      const email = document.getElementById('adminLoginEmail').value.trim();
+      const password = document.getElementById('adminLoginPassword').value;
+      const btn = document.getElementById('adminLoginSubmitBtn');
+      showAdminAuthError('');
+      btn.disabled = true;
+      btn.textContent = 'Mengesahkan...';
+
+      try {
+        const cred = await sdk.signInWithEmailAndPassword(fbAuth, email, password);
+        fbUser = cred.user;
+        document.getElementById('adminLoginPassword').value = '';
+        closeAdminAuthModal();
+        updateCloudStatusUI('idle');
+        updateSecurityStatusUI();
+        const factors = sdk.multiFactor(fbUser).enrolledFactors || [];
+        showToast(factors.length
+          ? 'Log masuk Admin berjaya!'
+          : 'Log masuk berjaya! Disyorkan daftar QR Code MFA (TOTP) di Tetapan Keselamatan.');
+      } catch (err) {
+        if (err && err.code === 'auth/multi-factor-auth-required') {
+          try {
+            pendingMfaResolver = sdk.getMultiFactorResolver(fbAuth, err);
+            const totpId = sdk.TotpMultiFactorGenerator.FACTOR_ID;
+            pendingMfaHint = pendingMfaResolver.hints.find(h => h.factorId === totpId) || pendingMfaResolver.hints[0];
+            if (!pendingMfaHint) {
+              showAdminAuthError('Tiada faktor TOTP ditemui pada akaun ini.');
+            } else {
+              document.getElementById('adminLoginForm').classList.add('hidden');
+              document.getElementById('adminMfaForm').classList.remove('hidden');
+              document.getElementById('adminMfaHintText').textContent =
+                `Masukkan kod 6-digit daripada "${pendingMfaHint.displayName || 'Authenticator'}" untuk akaun ${email}.`;
+              document.getElementById('adminMfaCode').value = '';
+              document.getElementById('adminMfaCode').focus();
+              lucide.createIcons();
+            }
+          } catch (mfaErr) {
+            showAdminAuthError(mapFirebaseAuthError(mfaErr));
+          }
+        } else {
+          showAdminAuthError(mapFirebaseAuthError(err));
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Log Masuk';
+      }
+    });
+
+    document.getElementById('adminMfaForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const sdk = window.FB_SDK;
+      if (!sdk || !pendingMfaResolver || !pendingMfaHint) {
+        return showAdminAuthError('Sesi MFA tamat. Sila log masuk semula.');
+      }
+      const code = document.getElementById('adminMfaCode').value.replace(/\D/g, '');
+      if (code.length !== 6) {
+        return showAdminAuthError('Sila masukkan tepat 6 digit kod TOTP.');
+      }
+      const btn = document.getElementById('adminMfaSubmitBtn');
+      showAdminAuthError('');
+      btn.disabled = true;
+      btn.textContent = 'Menyemak Kod...';
+
+      try {
+        const assertion = sdk.TotpMultiFactorGenerator.assertionForSignIn(pendingMfaHint.uid, code);
+        const cred = await pendingMfaResolver.resolveSignIn(assertion);
+        fbUser = cred.user;
+        document.getElementById('adminLoginPassword').value = '';
+        closeAdminAuthModal();
+        updateCloudStatusUI('idle');
+        updateSecurityStatusUI();
+        showToast('Pengesahan MFA (TOTP) berjaya! Real-Time Cloud Sync aktif.');
+      } catch (err) {
+        showAdminAuthError(mapFirebaseAuthError(err));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sahkan Kod MFA';
+      }
+    });
+
+    async function adminSignOut() {
+      const sdk = window.FB_SDK;
+      if (!sdk || !fbAuth) return;
+      try {
+        stopFirestoreListeners();
+        await sdk.signOut(fbAuth);
+        fbUser = null;
+        updateCloudStatusUI('idle');
+        updateSecurityStatusUI();
+        showToast('Anda telah log keluar daripada sesi Admin Firebase.');
+      } catch (err) {
+        showToast('Gagal log keluar.', 'error');
+      }
+    }
+
+    function showTotpEnrollError(msg) {
+      const el = document.getElementById('totpEnrollError');
+      if (!el) return;
+      if (!msg) {
+        el.textContent = '';
+        el.classList.add('hidden');
+      } else {
+        el.textContent = msg;
+        el.classList.remove('hidden');
+      }
+    }
+
+    async function openTotpEnrollModal() {
+      if (!fbUser || !window.FB_SDK) {
+        showToast('Sila log masuk sebagai Admin dahulu sebelum mendaftar MFA TOTP.', 'warning');
+        return openAdminAuthModal();
+      }
+      showTotpEnrollError('');
+      pendingTotpSecret = null;
+      document.getElementById('totpEnrollCode').value = '';
+      document.getElementById('totpVerifyEmailBox').classList.add('hidden');
+      document.getElementById('totpEnrollForm').classList.add('hidden');
+
+      const modal = document.getElementById('totpEnrollModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+
+      await refreshTotpEnrollEligibility();
+    }
+
+    function closeTotpEnrollModal() {
+      pendingTotpSecret = null;
+      const modal = document.getElementById('totpEnrollModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function sendAdminEmailVerification() {
+      const sdk = window.FB_SDK;
+      if (!sdk || !fbUser) return;
+      try {
+        await sdk.sendEmailVerification(fbUser);
+        showToast(`Emel pengesahan telah dihantar ke ${fbUser.email}. Semak peti masuk atau folder spam.`);
+      } catch (err) {
+        showTotpEnrollError(mapFirebaseAuthError(err));
+      }
+    }
+
+    async function refreshTotpEnrollEligibility() {
+      const sdk = window.FB_SDK;
+      if (!sdk || !fbUser) return;
+      showTotpEnrollError('');
+
+      try {
+        await sdk.reload(fbUser);
+        if (!fbUser.emailVerified) {
+          document.getElementById('totpVerifyEmailBox').classList.remove('hidden');
+          document.getElementById('totpEnrollForm').classList.add('hidden');
+          return;
+        }
+
+        document.getElementById('totpVerifyEmailBox').classList.add('hidden');
+        document.getElementById('totpEnrollForm').classList.remove('hidden');
+
+        const qrContainer = document.getElementById('totpQrContainer');
+        qrContainer.innerHTML = `<span class="text-xs text-espresso-muted">Menjana QR Code...</span>`;
+        document.getElementById('totpSecretKeyText').textContent = '...';
+
+        const session = await sdk.multiFactor(fbUser).getSession();
+        pendingTotpSecret = await sdk.TotpMultiFactorGenerator.generateSecret(session);
+        const qrUri = pendingTotpSecret.generateQrCodeUrl(
+          fbUser.email || 'admin@sentuhanjelira',
+          'NiagaTrack Sentuhan Jelira'
+        );
+
+        document.getElementById('totpSecretKeyText').textContent = pendingTotpSecret.secretKey || '-';
+        qrContainer.innerHTML = '';
+        if (typeof window.QRCode === 'function') {
+          new window.QRCode(qrContainer, {
+            text: qrUri,
+            width: 172,
+            height: 172,
+            colorDark: '#3B2F2F',
+            colorLight: '#FFFDF9',
+            correctLevel: window.QRCode.CorrectLevel ? window.QRCode.CorrectLevel.M : undefined
+          });
+        } else {
+          qrContainer.innerHTML = `<p class="text-[11px] text-espresso-muted px-2">Pustaka QR luar talian. Sila salin Kekunci Rahsia Manual di bawah ke dalam aplikasi Authenticator anda.</p>`;
+        }
+      } catch (err) {
+        console.error('TOTP secret generation error:', err);
+        showTotpEnrollError(mapFirebaseAuthError(err));
+      }
+    }
+
+    function copyTotpSecretKey() {
+      const key = document.getElementById('totpSecretKeyText').textContent.trim();
+      if (!key || key === '-' || key === '...') return;
+      copyTextToClipboard(key);
+    }
+
+    document.getElementById('totpEnrollForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const sdk = window.FB_SDK;
+      if (!sdk || !fbUser || !pendingTotpSecret) {
+        return showTotpEnrollError('Sesi penjanaan TOTP tidak aktif. Sila tutup dan buka semula.');
+      }
+      const code = document.getElementById('totpEnrollCode').value.replace(/\D/g, '');
+      const label = document.getElementById('totpDeviceLabel').value.trim() || 'Authenticator Admin';
+      if (code.length !== 6) {
+        return showTotpEnrollError('Sila masukkan tepat 6 digit kod daripada aplikasi Authenticator.');
+      }
+
+      const btn = document.getElementById('totpEnrollSubmitBtn');
+      showTotpEnrollError('');
+      btn.disabled = true;
+      btn.textContent = 'Mengesahkan...';
+
+      try {
+        const assertion = sdk.TotpMultiFactorGenerator.assertionForEnrollment(pendingTotpSecret, code);
+        await sdk.multiFactor(fbUser).enroll(assertion, label);
+        await sdk.reload(fbUser);
+        closeTotpEnrollModal();
+        updateCloudStatusUI('idle');
+        updateSecurityStatusUI();
+        showToast('MFA TOTP Authenticator berjaya didaftarkan pada akaun Admin!');
+      } catch (err) {
+        showTotpEnrollError(mapFirebaseAuthError(err));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sahkan & Aktifkan MFA';
+      }
+    });
+
+    function confirmUnenrollMfa(factorUid) {
+      openConfirmModal(
+        'Nyahaktif Faktor MFA (TOTP)?',
+        'Akaun admin tidak lagi memerlukan kod 6-digit daripada peranti Authenticator ini selepas dinyahaktifkan. Teruskan?',
+        async () => {
+          const sdk = window.FB_SDK;
+          if (!sdk || !fbUser) return;
+          try {
+            await sdk.multiFactor(fbUser).unenroll(factorUid);
+            await sdk.reload(fbUser);
+            updateCloudStatusUI('idle');
+            updateSecurityStatusUI();
+            showToast('Faktor MFA TOTP telah dinyahaktifkan.');
+          } catch (err) {
+            showToast(mapFirebaseAuthError(err), 'error');
+          }
+        }
+      );
+    }
+
     function attachFirestoreListeners() {
       const sdk = window.FB_SDK;
-      if (!sdk || !fbDb || !fbUser) return;
+      if (!sdk || !fbDb || !fbUser || isClientOnlyMode) return;
       stopFirestoreListeners();
 
       const coreDocRef = sdk.doc(fbDb, 'artifacts', fbAppId, 'public', 'data', 'niagatrack_modules', 'core');
-      const consentsColRef = sdk.collection(fbDb, 'artifacts', fbAppId, 'public', 'data', 'consent_records');
+      fbUnsubCore = sdk.onSnapshot(coreDocRef, (snap) => {
+        if (!snap.exists()) return;
+        const remote = snap.data();
+        if (!remote || remote.updatedBySession === CLIENT_SESSION_ID) return;
 
-      fbUnsubCore = sdk.onSnapshot(
-        coreDocRef,
-        (snap) => {
-          if (!snap.exists()) return;
-          const remote = snap.data();
-          if (!remote || remote.updatedBySession === CLIENT_SESSION_ID) return;
-
-          fbIsApplyingRemote = true;
-          try {
-            if (Array.isArray(remote.clients)) state.clients = remote.clients;
-            if (Array.isArray(remote.sales)) state.sales = remote.sales;
-            if (Array.isArray(remote.expenses)) state.expenses = remote.expenses;
-            if (Array.isArray(remote.inventory)) state.inventory = remote.inventory;
-            if (Array.isArray(remote.stockLogs)) state.stockLogs = remote.stockLogs;
-            if (Array.isArray(remote.formulas)) state.formulas = remote.formulas;
-            if (remote.consentTemplate) state.consentTemplate = remote.consentTemplate;
-            if (remote.consentSettings) state.consentSettings = remote.consentSettings;
-            normalizeLoadedState();
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-            fbConfigStore.lastSynced = new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-            saveFirebaseConfigStore();
-            updateCloudStatusUI('idle');
-            renderAll();
-          } finally {
-            fbIsApplyingRemote = false;
-          }
-        },
-        (err) => {
-          console.error('Firestore core listener error:', err);
-          updateCloudStatusUI('error');
+        fbIsApplyingRemote = true;
+        try {
+          state = {
+            ...state,
+            clients: remote.clients || [],
+            sales: remote.sales || [],
+            expenses: remote.expenses || [],
+            inventory: remote.inventory || [],
+            stockLogs: remote.stockLogs || [],
+            formulas: remote.formulas || [],
+            consentTemplate: remote.consentTemplate || state.consentTemplate,
+            consentSettings: remote.consentSettings || state.consentSettings
+          };
+          normalizeLoadedState();
+          saveState(true);
+          fbConfigStore.lastSynced = new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          saveFirebaseConfigStore();
+          updateCloudStatusUI('idle');
+          renderAll();
+        } finally {
+          fbIsApplyingRemote = false;
         }
-      );
+      }, (err) => {
+        console.error('Firestore core listener error:', err);
+        updateCloudStatusUI('error');
+      });
 
-      fbUnsubConsents = sdk.onSnapshot(
-        consentsColRef,
-        (querySnap) => {
-          const remoteList = [];
-          querySnap.forEach((docSnap) => {
-            const d = docSnap.data();
-            if (d && d.token) remoteList.push(d);
-          });
-          remoteList.sort((a, b) => String(b.signedAt || b.createdAt || '').localeCompare(String(a.signedAt || a.createdAt || '')));
+      const consentsColRef = sdk.collection(fbDb, 'artifacts', fbAppId, 'public', 'data', 'consent_records');
+      fbUnsubConsents = sdk.onSnapshot(consentsColRef, (snap) => {
+        const remoteConsents = [];
+        snap.forEach(d => {
+          const item = d.data();
+          if (item && item.token) remoteConsents.push(item);
+        });
+        remoteConsents.sort((a, b) => String(b.signedAt || b.createdAt || '').localeCompare(String(a.signedAt || a.createdAt || '')));
 
-          if (!remoteList.length && state.consentRecords.length) return;
-          fbIsApplyingRemote = true;
-          try {
-            state.consentRecords = remoteList;
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        fbIsApplyingRemote = true;
+        try {
+          if (remoteConsents.length || !state.consentRecords.length) {
+            state.consentRecords = remoteConsents;
+            saveState(true);
             renderConsent();
             renderCRM();
-          } finally {
-            fbIsApplyingRemote = false;
           }
-        },
-        (err) => {
-          console.error('Firestore consents listener error:', err);
-          updateCloudStatusUI('error');
+        } finally {
+          fbIsApplyingRemote = false;
         }
-      );
+      }, (err) => {
+        console.error('Firestore consents listener error:', err);
+        updateCloudStatusUI('error');
+      });
     }
 
     function scheduleCloudSync() {
@@ -2457,7 +3254,8 @@
 
     async function saveConsentRecordToFirestore(rec) {
       const sdk = window.FB_SDK;
-      if (!sdk || !fbDb || !fbUser || !rec || !rec.token) return false;
+      // Mod Pelanggan (?consent=cs_...) dibenarkan mengemas kini dokumen consent_records/{token} mereka tanpa log masuk admin
+      if (!sdk || !fbDb || !rec || !rec.token) return false;
       try {
         const cRef = sdk.doc(fbDb, 'artifacts', fbAppId, 'public', 'data', 'consent_records', rec.token);
         await sdk.setDoc(cRef, rec);
@@ -2470,7 +3268,8 @@
 
     async function fetchConsentRecordFromFirestore(token) {
       const sdk = window.FB_SDK;
-      if (!sdk || !fbDb || !fbUser || !token) return null;
+      // Mod Pelanggan (?consent=cs_...) dibenarkan membaca dokumen consent_records/{token} mereka tanpa log masuk admin
+      if (!sdk || !fbDb || !token) return null;
       try {
         const cRef = sdk.doc(fbDb, 'artifacts', fbAppId, 'public', 'data', 'consent_records', token);
         const snap = await sdk.getDoc(cRef);
@@ -2503,12 +3302,18 @@
 
     function disconnectFirebaseCloud() {
       stopFirestoreListeners();
+      if (typeof fbUnsubAuth === 'function') { fbUnsubAuth(); fbUnsubAuth = null; }
+      if (window.FB_SDK && fbAuth && fbUser) {
+        window.FB_SDK.signOut(fbAuth).catch(() => {});
+      }
       fbDb = null;
+      fbAuth = null;
       fbUser = null;
       fbConfigStore = { firebaseConfig: null, workspaceId: STATIC_WORKSPACE_ID, autoSync: true, lastSynced: '' };
       localStorage.removeItem(FIREBASE_CFG_KEY);
       document.getElementById('fbConfigInput').value = '';
       updateCloudStatusUI('idle');
+      updateSecurityStatusUI();
       showToast('Sambungan Firebase Firestore diputuskan.');
     }
 
@@ -2525,52 +3330,77 @@
       saveFirebaseConfigStore();
 
       const ok = await initFirebaseCloud(true);
-      if (ok && !isStateEmpty(state)) {
+      if (ok && fbUser && !isStateEmpty(state)) {
         await pushStateToFirestore(true);
+      } else if (ok && !fbUser) {
+        closeCloudSyncModal();
+        openAdminAuthModal();
       }
     });
 
     // =========================================================
-    // SHA-256 ADMIN LOCK & GITHUB PAGES SECURITY SETTINGS
+    // ARGON2ID / SHA-256 ADMIN LOCK & GITHUB PAGES SECURITY
     // =========================================================
+    function isValidPinHash(h) {
+      const s = String(h || '').trim();
+      return Boolean(s && (s.startsWith('$argon2id$') || s.startsWith('$pbkdf2-sha256$') || /^[a-f0-9]{64}$/i.test(s)));
+    }
+
     function getActivePinHash() {
-      if (STATIC_GITHUB_PIN_HASH && STATIC_GITHUB_PIN_HASH.trim().length === 64) {
-        return STATIC_GITHUB_PIN_HASH.trim().toLowerCase();
+      if (isValidPinHash(STATIC_GITHUB_PIN_HASH)) {
+        return STATIC_GITHUB_PIN_HASH.trim();
       }
       try {
         const raw = localStorage.getItem(SECURITY_KEY);
         if (raw) {
           const cfg = JSON.parse(raw);
-          if (cfg && cfg.pinHash && cfg.pinHash.length === 64) return cfg.pinHash;
+          if (cfg && isValidPinHash(cfg.pinHash)) return cfg.pinHash.trim();
         }
       } catch (e) {}
       return '';
     }
 
     function updateSecurityStatusUI() {
+      const hasArgon2 = isArgon2Available();
       const hasNativeCrypto = Boolean(window.crypto && window.crypto.subtle);
       const isHttps = window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
       const activeHash = getActivePinHash();
-      const isStaticLocked = Boolean(STATIC_GITHUB_PIN_HASH && STATIC_GITHUB_PIN_HASH.trim().length === 64);
+      const isStaticLocked = isValidPinHash(STATIC_GITHUB_PIN_HASH);
+      const hasMfa = Boolean(fbUser && window.FB_SDK?.multiFactor && (window.FB_SDK.multiFactor(fbUser).enrolledFactors || []).length > 0);
+
+      updateAdminAuthUI();
 
       const sLabel = document.getElementById('sidebarSecLabel');
       const sDot = document.getElementById('sidebarSecDot');
       if (sLabel && sDot) {
-        sLabel.textContent = activeHash ? 'SHA-256: Kunci Admin Aktif' : 'SHA-256: Aktif (GitHub Ready)';
-        sDot.className = activeHash ? 'w-2 h-2 rounded-full bg-terracotta' : 'w-2 h-2 rounded-full bg-sage';
+        if (hasMfa && activeHash) {
+          sLabel.textContent = 'Argon2id + MFA TOTP Aktif';
+          sDot.className = 'w-2 h-2 rounded-full bg-sage';
+        } else if (hasMfa) {
+          sLabel.textContent = 'MFA TOTP Aktif (Argon2id)';
+          sDot.className = 'w-2 h-2 rounded-full bg-sage';
+        } else if (activeHash) {
+          sLabel.textContent = 'Kunci Argon2id Aktif';
+          sDot.className = 'w-2 h-2 rounded-full bg-terracotta';
+        } else {
+          sLabel.textContent = 'Argon2id & MFA TOTP';
+          sDot.className = 'w-2 h-2 rounded-full bg-sage';
+        }
       }
 
       const detailEl = document.getElementById('secEngineDetail');
       const ctxEl = document.getElementById('secContextDetail');
       if (detailEl) {
-        detailEl.textContent = hasNativeCrypto
-          ? 'Menggunakan Web Crypto API (crypto.subtle.digest SHA-256) secara natif.'
-          : 'Menggunakan enjin Pure-JS RFC 6234 SHA-256 (mod luar talian / bukan HTTPS).';
+        detailEl.textContent = hasArgon2
+          ? 'Argon2id (hash-wasm WebAssembly, m=16MiB, t=3, p=1) aktif untuk kunci PIN & penyulitan + SHA-256 untuk cap dokumen E-Consent.'
+          : (hasNativeCrypto
+            ? 'Fallback PBKDF2-SHA256 (Web Crypto API) aktif + SHA-256 untuk E-Consent (Argon2id CDN luar talian).'
+            : 'Mod luar talian: Pure-JS RFC 6234 SHA-256 aktif.');
       }
       if (ctxEl) {
         ctxEl.textContent = isHttps
-          ? `Konteks Selamat (${window.location.protocol}) — Sedia penuh untuk GitHub Pages.`
-          : `Protokol semasa: ${window.location.protocol} — SHA-256 masih aktif melalui Pure-JS fallback.`;
+          ? `Konteks Selamat (${window.location.protocol}) — Sedia penuh untuk GitHub Pages & Identity Platform MFA.`
+          : `Protokol semasa: ${window.location.protocol} — Disyorkan jalankan di HTTPS (GitHub Pages) untuk AES-GCM & MFA.`;
       }
 
       const lockNowBtn = document.getElementById('secLockNowBtn');
@@ -2633,9 +3463,9 @@
       if (!pin || pin.length < 4) {
         return showToast('Masukkan sekurang-kurangnya 4 aksara dalam kotak PIN di atas dahulu.', 'warning');
       }
-      const hash = await computeSha256Hex(pin);
+      const hash = await computeArgon2idEncoded(pin);
       document.getElementById('secStaticHashOutput').value = hash;
-      showToast('Hash SHA-256 (64 aksara) berjaya dijana!');
+      showToast(hash.startsWith('$argon2id$') ? 'Hash Argon2id (PHC) berjaya dijana!' : 'Hash keselamatan berjaya dijana!');
     }
 
     function copyStaticPinHash() {
@@ -2651,32 +3481,58 @@
       if (pin !== confirmPin) {
         return showToast('PIN pengesahan tidak sepadan.', 'error');
       }
-      const hash = await computeSha256Hex(pin);
-      localStorage.setItem(SECURITY_KEY, JSON.stringify({ pinHash: hash, updatedAt: new Date().toISOString() }));
-      sessionStorage.setItem('niagatrack_unlocked', hash);
-      document.getElementById('secStaticHashOutput').value = hash;
-      updateSecurityStatusUI();
-      showToast('Kunci Akses Admin SHA-256 berjaya diaktifkan!');
+      const btn = document.getElementById('secSavePinBtn');
+      btn.disabled = true;
+      btn.textContent = 'Menjana Argon2id...';
+      try {
+        const hash = await computeArgon2idEncoded(pin);
+        localStorage.setItem(SECURITY_KEY, JSON.stringify({
+          pinHash: hash,
+          algo: hash.startsWith('$argon2id$') ? 'argon2id' : 'fallback',
+          updatedAt: new Date().toISOString()
+        }));
+        sessionStorage.setItem('niagatrack_unlocked', hash);
+        document.getElementById('secStaticHashOutput').value = hash;
+        updateSecurityStatusUI();
+        showToast('Kunci Akses Admin Argon2id berjaya diaktifkan!');
+      } catch (err) {
+        showToast('Gagal menjana hash Argon2id.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Aktifkan Kunci Argon2id';
+      }
     });
 
     document.getElementById('adminUnlockForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const pin = document.getElementById('unlockPinInput').value;
       const activeHash = getActivePinHash();
-      const inputHash = await computeSha256Hex(pin);
       const errEl = document.getElementById('unlockErrorMsg');
+      const btn = document.getElementById('unlockSubmitBtn');
 
-      if (inputHash === activeHash) {
-        sessionStorage.setItem('niagatrack_unlocked', activeHash);
-        errEl.classList.add('hidden');
-        document.getElementById('unlockPinInput').value = '';
-        const overlay = document.getElementById('adminLockOverlay');
-        overlay.classList.add('hidden');
-        overlay.classList.remove('flex');
-        showToast('Akses disahkan (SHA-256).');
-      } else {
-        errEl.textContent = 'PIN atau kata laluan tidak sah. Sila cuba lagi.';
+      btn.disabled = true;
+      btn.textContent = 'Mengesahkan (Argon2id)...';
+      errEl.classList.add('hidden');
+
+      try {
+        const valid = await verifyPinAgainstHash(pin, activeHash);
+        if (valid) {
+          sessionStorage.setItem('niagatrack_unlocked', activeHash);
+          document.getElementById('unlockPinInput').value = '';
+          const overlay = document.getElementById('adminLockOverlay');
+          overlay.classList.add('hidden');
+          overlay.classList.remove('flex');
+          showToast('Akses disahkan (Argon2id).');
+        } else {
+          errEl.textContent = 'PIN atau kata laluan tidak sah. Sila cuba lagi.';
+          errEl.classList.remove('hidden');
+        }
+      } catch (err) {
+        errEl.textContent = err.message || 'Gagal mengesahkan PIN.';
         errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Buka Kunci';
       }
     });
 
@@ -4940,7 +5796,7 @@
 
     async function openClientSigningMode(token, fromAdmin = false) {
       let rec = state.consentRecords.find(r => r.token === token);
-      if (!rec && fbDb && fbUser) {
+      if (!rec && fbDb) {
         const remoteRec = await fetchConsentRecordFromFirestore(token);
         if (remoteRec) {
           rec = remoteRec;
