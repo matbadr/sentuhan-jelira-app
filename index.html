@@ -105,10 +105,13 @@
 <body class="bg-linen text-espresso antialiased overflow-x-hidden">
 
   <!-- Mobile Sidebar Overlay -->
-  <div id="sidebarOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-espresso-dark/60 z-30 hidden lg:hidden backdrop-blur-xs transition-opacity"></div>
+  <div id="sidebarOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-espresso-dark/60 z-30 hidden lg:hidden backdrop-blur-sm transition-opacity"></div>
 
   <!-- Toast Notification Container -->
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Global Customer Autocomplete Datalist -->
+  <datalist id="customerDatalist"></datalist>
 
   <!-- ========================================================= -->
   <!-- ADMIN LOCK SCREEN OVERLAY (SHA-256 STATIC HTML GUARD)     -->
@@ -269,7 +272,7 @@
   <div id="adminAppLayout" class="flex min-h-screen">
 
     <!-- Sidebar -->
-    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-68 bg-espresso text-linen flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shrink-0 w-64 shadow-xl lg:shadow-none">
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 bg-espresso text-linen flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shrink-0 shadow-xl lg:shadow-none">
       <div class="flex flex-col h-full overflow-y-auto">
         <!-- Brand -->
         <div class="px-6 py-6 border-b border-white/10 flex items-center justify-between">
@@ -346,9 +349,9 @@
             <span class="w-2 h-2 rounded-full bg-sage"></span>
             <span>Storan Tempatan Aktif (PDPA)</span>
           </div>
-          <button onclick="openSheetSyncModal()" class="w-full flex items-center gap-2 text-left hover:text-alabaster transition">
-            <span id="sidebarSheetDot" class="w-2 h-2 rounded-full bg-espresso-muted"></span>
-            <span id="sidebarSheetLabel">Google Sheet: Belum Sambung</span>
+          <button onclick="openCloudSyncModal()" class="w-full flex items-center gap-2 text-left hover:text-alabaster transition">
+            <span id="sidebarCloudDot" class="w-2 h-2 rounded-full bg-espresso-muted"></span>
+            <span id="sidebarCloudLabel">Cloud Sync: Belum Sambung</span>
           </button>
           <button onclick="openSecurityModal()" class="w-full flex items-center gap-2 text-left hover:text-alabaster transition">
             <span id="sidebarSecDot" class="w-2 h-2 rounded-full bg-sage"></span>
@@ -373,12 +376,12 @@
         </div>
 
         <div class="flex items-center gap-2 flex-wrap">
-          <button onclick="openSheetSyncModal()" id="headerSheetBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-linen hover:bg-sand border border-sandBorder text-espresso text-xs font-semibold transition">
-            <span id="headerSheetDot" class="w-2 h-2 rounded-full bg-espresso-muted"></span>
-            <i data-lucide="sheet" class="w-3.5 h-3.5 text-sage"></i>
-            <span id="headerSheetText">Sync Google Sheet</span>
+          <button onclick="openCloudSyncModal()" id="headerCloudBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-linen hover:bg-sand border border-sandBorder text-espresso text-xs font-semibold transition">
+            <span id="headerCloudDot" class="w-2 h-2 rounded-full bg-espresso-muted"></span>
+            <i data-lucide="cloud" class="w-3.5 h-3.5 text-terracotta"></i>
+            <span id="headerCloudText">Firebase Cloud Sync</span>
           </button>
-          <button onclick="loadDemoData()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-terracotta hover:bg-terracotta-dark text-alabaster text-xs font-semibold shadow-xs transition">
+          <button onclick="loadDemoData()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-terracotta hover:bg-terracotta-dark text-alabaster text-xs font-semibold shadow-sm transition">
             <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
             <span>Muat Data Demo</span>
           </button>
@@ -391,357 +394,498 @@
       <!-- Views Container -->
       <main class="p-4 sm:p-8 max-w-7xl w-full mx-auto space-y-6 flex-1">
 
-        <!-- ========================================================= -->
-        <!-- MODULE 1: DASHBOARD UTAMA                                 -->
-        <!-- ========================================================= -->
+        <!-- ========================================= -->
+        <!-- VIEW 1: DASHBOARD UTAMA                   -->
+        <!-- ========================================= -->
         <section id="view-dashboard" class="space-y-6">
-          <!-- KPI Cards -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <div class="bg-alabaster p-5 rounded-2xl border border-sandBorder shadow-sm">
-              <div class="flex items-center justify-between">
-                <p class="text-xs font-semibold uppercase tracking-wider text-espresso-muted">Jumlah Jualan</p>
-                <span class="p-2 rounded-xl bg-sage-soft text-sage"><i data-lucide="trending-up" class="w-4 h-4"></i></span>
+          <!-- KPI Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-alabaster p-5 rounded-2xl border border-sandBorder shadow-sm space-y-2">
+              <div class="flex items-center justify-between text-xs font-semibold text-espresso-muted">
+                <span>Jualan Kasar</span>
+                <span class="p-1.5 rounded-lg bg-sage-soft text-sage"><i data-lucide="trending-up" class="w-4 h-4"></i></span>
               </div>
-              <p id="kpiSales" class="text-2xl font-extrabold text-espresso mt-2">RM 0.00</p>
-              <p id="kpiSalesSub" class="text-xs text-espresso-muted mt-1">0 transaksi direkodkan</p>
+              <div id="kpiSales" class="text-2xl font-bold text-espresso">RM 0.00</div>
+              <p id="kpiSalesSub" class="text-[11px] text-espresso-muted">0 transaksi direkodkan</p>
             </div>
 
-            <div class="bg-alabaster p-5 rounded-2xl border border-sandBorder shadow-sm">
-              <div class="flex items-center justify-between">
-                <p class="text-xs font-semibold uppercase tracking-wider text-espresso-muted">Perbelanjaan</p>
-                <span class="p-2 rounded-xl bg-clay-soft text-clay"><i data-lucide="wallet" class="w-4 h-4"></i></span>
+            <div class="bg-alabaster p-5 rounded-2xl border border-sandBorder shadow-sm space-y-2">
+              <div class="flex items-center justify-between text-xs font-semibold text-espresso-muted">
+                <span>Jumlah Perbelanjaan</span>
+                <span class="p-1.5 rounded-lg bg-clay-soft text-clay"><i data-lucide="wallet" class="w-4 h-4"></i></span>
               </div>
-              <p id="kpiExpenses" class="text-2xl font-extrabold text-espresso mt-2">RM 0.00</p>
-              <p id="kpiExpensesSub" class="text-xs text-espresso-muted mt-1">Pelepasan cukai LHDN</p>
+              <div id="kpiExpenses" class="text-2xl font-bold text-clay">RM 0.00</div>
+              <p id="kpiExpensesSub" class="text-[11px] text-espresso-muted">0 rekod perbelanjaan</p>
             </div>
 
-            <div class="bg-alabaster p-5 rounded-2xl border border-sandBorder shadow-sm">
-              <div class="flex items-center justify-between">
-                <p class="text-xs font-semibold uppercase tracking-wider text-espresso-muted">Untung Bersih</p>
-                <span class="p-2 rounded-xl bg-terracotta-soft text-terracotta"><i data-lucide="gem" class="w-4 h-4"></i></span>
+            <div class="bg-alabaster p-5 rounded-2xl border border-sandBorder shadow-sm space-y-2">
+              <div class="flex items-center justify-between text-xs font-semibold text-espresso-muted">
+                <span>Untung Bersih</span>
+                <span class="p-1.5 rounded-lg bg-terracotta-soft text-terracotta"><i data-lucide="coins" class="w-4 h-4"></i></span>
               </div>
-              <p id="kpiNetProfit" class="text-2xl font-extrabold text-espresso mt-2">RM 0.00</p>
-              <p id="kpiMarginSub" class="text-xs text-sage font-medium mt-1">Margin: 0%</p>
+              <div id="kpiNetProfit" class="text-2xl font-bold text-sage">RM 0.00</div>
+              <p id="kpiMarginSub" class="text-[11px] text-espresso-muted">Margin Untung: 0.0%</p>
             </div>
 
-            <div class="bg-alabaster p-5 rounded-2xl border border-sandBorder shadow-sm">
-              <div class="flex items-center justify-between">
-                <p class="text-xs font-semibold uppercase tracking-wider text-espresso-muted">Bil. Sesi (Incall / HC)</p>
-                <span class="p-2 rounded-xl bg-sand text-espresso"><i data-lucide="home" class="w-4 h-4"></i></span>
+            <div class="bg-alabaster p-5 rounded-2xl border border-sandBorder shadow-sm space-y-2">
+              <div class="flex items-center justify-between text-xs font-semibold text-espresso-muted">
+                <span>Jumlah Sesi Rawatan</span>
+                <span class="p-1.5 rounded-lg bg-sand text-espresso"><i data-lucide="sparkles" class="w-4 h-4"></i></span>
               </div>
-              <p id="kpiSessions" class="text-2xl font-extrabold text-espresso mt-2">0 Sesi</p>
-              <p id="kpiSessionsSub" class="text-xs text-espresso-muted mt-1">Incall: 0 &bull; House Call: 0</p>
+              <div id="kpiSessions" class="text-2xl font-bold text-espresso">0 Sesi</div>
+              <p id="kpiSessionsSub" class="text-[11px] text-espresso-muted">Incall: 0 &bull; House Call: 0</p>
             </div>
           </div>
 
           <!-- Charts Row -->
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div class="lg:col-span-2 bg-alabaster p-6 rounded-2xl border border-sandBorder shadow-sm">
-              <div class="flex items-center justify-between mb-4">
-                <div>
-                  <h3 class="text-lg font-serif font-semibold text-espresso">Trend Aliran Tunai Bulanan</h3>
-                  <p class="text-xs text-espresso-muted">Perbandingan Jualan vs Perbelanjaan (6 Bulan Terakhir)</p>
-                </div>
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div class="lg:col-span-2 bg-alabaster p-5 sm:p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
+              <div>
+                <h3 class="text-base font-serif font-semibold text-espresso">Aliran Tunai 6 Bulan Terakhir</h3>
+                <p class="text-xs text-espresso-muted">Perbandingan Jualan Kasar vs Perbelanjaan bulanan.</p>
               </div>
               <div class="h-64 relative">
                 <canvas id="cashflowChart"></canvas>
               </div>
             </div>
 
-            <div class="bg-alabaster p-6 rounded-2xl border border-sandBorder shadow-sm flex flex-col justify-between">
+            <div class="bg-alabaster p-5 sm:p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4 flex flex-col justify-between">
               <div>
-                <h3 class="text-lg font-serif font-semibold text-espresso">Incall vs House Call</h3>
-                <p class="text-xs text-espresso-muted">Agihan permintaan mengikut sesi &amp; hasil</p>
+                <h3 class="text-base font-serif font-semibold text-espresso">Pecahan Jenis Sesi</h3>
+                <p class="text-xs text-espresso-muted">Incall vs House Call (Outcall).</p>
               </div>
-              <div class="h-48 relative my-3">
+              <div class="h-44 relative">
                 <canvas id="serviceTypeChart"></canvas>
               </div>
-              <div id="serviceTypeLegend" class="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-sandBorder"></div>
+              <div id="serviceTypeLegend" class="grid grid-cols-2 gap-2.5 text-xs"></div>
             </div>
           </div>
 
           <!-- Quick Alerts Row -->
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <!-- CRM Alerts Quick Card -->
-            <div class="bg-alabaster p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="bg-alabaster p-5 sm:p-6 rounded-2xl border border-sandBorder shadow-sm space-y-3">
               <div class="flex items-center justify-between">
-                <h3 class="text-lg font-serif font-semibold text-espresso flex items-center gap-2">
-                  <i data-lucide="bell-ring" class="w-4 h-4 text-terracotta"></i>
-                  Ringkasan Alert Klien (CRM)
-                </h3>
-                <button onclick="switchTab('crm')" class="text-xs font-semibold text-terracotta hover:underline">Lihat Semua &rarr;</button>
+                <h3 class="text-base font-serif font-semibold text-espresso">Alert Susulan Klien (CRM)</h3>
+                <button onclick="switchTab('crm')" class="text-xs font-semibold text-terracotta hover:underline">Lihat Semua</button>
               </div>
-              <div id="dashCrmAlerts" class="space-y-2.5 text-sm"></div>
+              <div id="dashCrmAlerts" class="space-y-2"></div>
             </div>
 
-            <!-- Critical Stock Quick Card -->
-            <div class="bg-alabaster p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
+            <div class="bg-alabaster p-5 sm:p-6 rounded-2xl border border-sandBorder shadow-sm space-y-3">
               <div class="flex items-center justify-between">
-                <h3 class="text-lg font-serif font-semibold text-espresso flex items-center gap-2">
-                  <i data-lucide="alert-triangle" class="w-4 h-4 text-clay"></i>
-                  Amaran Stok Kritikal
-                </h3>
-                <button onclick="switchTab('inventory')" class="text-xs font-semibold text-terracotta hover:underline">Urus Stok &rarr;</button>
+                <h3 class="text-base font-serif font-semibold text-espresso">Amaran Stok Rendah</h3>
+                <button onclick="switchTab('inventory')" class="text-xs font-semibold text-terracotta hover:underline">Urus Stok</button>
               </div>
-              <div id="dashStockAlerts" class="space-y-2.5 text-sm"></div>
+              <div id="dashStockAlerts" class="space-y-2"></div>
             </div>
           </div>
         </section>
 
-        <!-- ========================================================= -->
-        <!-- MODULE 2: JUALAN & SESI (AUTO-DEDUCT INVENTORI)           -->
-        <!-- ========================================================= -->
+        <!-- ========================================= -->
+        <!-- VIEW 2: JUALAN & SESI                     -->
+        <!-- ========================================= -->
         <section id="view-sales" class="hidden space-y-6">
-          <div class="bg-alabaster p-6 rounded-2xl border border-sandBorder shadow-sm space-y-5">
-            <div>
+          <!-- Borang Rekod Sesi & Jualan Baharu -->
+          <div class="bg-alabaster p-5 sm:p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
+            <div class="border-b border-sandBorder pb-3">
               <h3 class="text-lg font-serif font-semibold text-espresso">Rekod Sesi &amp; Jualan Baharu</h3>
-              <p class="text-xs text-espresso-muted">Pilih Treatment Formula untuk penolakan stok inventori secara automatik.</p>
+              <p class="text-xs text-espresso-muted">Sokongan Auto-Tolak Stok, Add-on, Diskaun Rawatan (RM/%), Caj Outcall, Tips &amp; Sesi Backdate.</p>
             </div>
 
-            <form id="salesForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div>
-                <label class="block text-xs font-semibold text-espresso mb-1">Tarikh *</label>
-                <input type="date" id="sDate" required class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm outline-none focus:border-terracotta" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-espresso mb-1">Nama Pelanggan *</label>
-                <input type="text" id="sCustomer" list="customerDatalist" oninput="autoFillSalePhone()" placeholder="Contoh: Ahmad Faiz" required class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm outline-none focus:border-terracotta" />
-                <datalist id="customerDatalist"></datalist>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-espresso mb-1">No. Telefon (601...)</label>
-                <input type="tel" id="sPhone" placeholder="60123456789" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm outline-none focus:border-terracotta" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-espresso mb-1">Emel (Pilihan)</label>
-                <input type="email" id="sEmail" placeholder="contoh@emel.com" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm outline-none focus:border-terracotta" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-espresso mb-1">Jenis Sesi *</label>
-                <select id="sSessionType" onchange="onSessionTypeChange()" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm outline-none focus:border-terracotta">
-                  <option value="Incall">Incall (Di Pusat Rawatan)</option>
-                  <option value="House Call">House Call (Outcall)</option>
-                </select>
+            <form id="salesForm" class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                <div>
+                  <label class="block text-xs font-semibold text-espresso mb-1">Tarikh Sesi *</label>
+                  <input type="date" id="sDate" required class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-espresso mb-1">Nama Pelanggan *</label>
+                  <input type="text" id="sCustomer" list="customerDatalist" required onblur="autoFillSalePhone()" onchange="autoFillSalePhone()" placeholder="Contoh: Ahmad Faiz" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-espresso mb-1">No. Telefon (601...)</label>
+                  <input type="tel" id="sPhone" placeholder="60123456789" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-espresso mb-1">Emel (Pilihan)</label>
+                  <input type="email" id="sEmail" placeholder="contoh@emel.com" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-espresso mb-1">Jenis Sesi *</label>
+                  <select id="sSessionType" onchange="onSessionTypeChange()" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta">
+                    <option value="Incall">Incall (Di Pusat Rawatan)</option>
+                    <option value="House Call">House Call (Outcall)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-espresso mb-1">Kaedah Bayaran *</label>
+                  <select id="sPayment" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta">
+                    <option value="DuitNow QR">DuitNow QR</option>
+                    <option value="Bank Transfer">Bank Transfer</option>
+                    <option value="Tunai">Tunai</option>
+                    <option value="Kad Kredit/Debit">Kad Kredit/Debit</option>
+                  </select>
+                </div>
               </div>
 
-              <div class="sm:col-span-2 lg:col-span-2">
-                <label class="block text-xs font-semibold text-espresso mb-1">Treatment Formula (Auto-Tolak Stok)</label>
-                <select id="sFormula" onchange="onSaleFormulaChange()" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm outline-none focus:border-terracotta">
+              <div>
+                <label class="block text-xs font-semibold text-espresso mb-1">Treatment Formula (Rawatan Utama)</label>
+                <select id="sFormula" onchange="onSaleFormulaChange()" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta">
                   <option value="">-- Rawatan Tersuai (Tiada Auto-Tolak) --</option>
                 </select>
               </div>
 
-              <div>
-                <label class="block text-xs font-semibold text-espresso mb-1">Kaedah Bayaran *</label>
-                <select id="sPayment" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm outline-none focus:border-terracotta">
-                  <option value="DuitNow QR">DuitNow QR</option>
-                  <option value="Bank Transfer">Bank Transfer</option>
-                  <option value="Tunai">Tunai</option>
-                  <option value="Kad Kredit/Debit">Kad Kredit/Debit</option>
-                </select>
-              </div>
-
-              <div id="sOutcallFeeWrap" class="hidden">
-                <label class="block text-xs font-semibold text-terracotta mb-1">Caj Perjalanan / Outcall (RM)</label>
-                <input type="number" id="sOutcallFee" step="0.01" min="0" value="0.00" placeholder="0.00" oninput="recalcSaleAmount()" class="w-full bg-terracotta-soft/30 border border-terracotta/40 rounded-xl px-3 py-2 text-sm text-espresso font-semibold outline-none focus:border-terracotta" />
-              </div>
-
-              <div>
-                <div class="flex items-center justify-between mb-1">
-                  <label class="block text-xs font-semibold text-sage">Diskaun Rawatan</label>
-                  <span id="sDiscountPreview" class="text-[10px] font-semibold text-sage hidden"></span>
-                </div>
-                <div class="flex rounded-xl overflow-hidden border border-sandBorder bg-linen/50 focus-within:border-terracotta">
-                  <select id="sDiscountType" onchange="recalcSaleAmount()" class="bg-sand/70 text-espresso text-xs font-bold px-2.5 py-2 outline-none border-r border-sandBorder cursor-pointer">
-                    <option value="RM">RM</option>
-                    <option value="PCT">%</option>
-                  </select>
-                  <input type="number" id="sDiscountValue" step="0.01" min="0" value="0" placeholder="0" oninput="recalcSaleAmount()" class="w-full bg-transparent px-3 py-2 text-sm text-espresso font-semibold outline-none" />
-                </div>
-                <p class="text-[10px] text-espresso-muted mt-0.5">Tidak termasuk caj perjalanan</p>
-              </div>
-
-              <div>
-                <label class="block text-xs font-semibold text-amberSpa mb-1">Tips (RM)</label>
-                <input type="number" id="sTips" step="0.01" min="0" value="0.00" placeholder="0.00" oninput="recalcSaleAmount()" class="w-full bg-amberSpa-soft/40 border border-amberSpa/40 rounded-xl px-3 py-2 text-sm text-espresso font-semibold outline-none focus:border-terracotta" />
-                <p class="text-[10px] text-espresso-muted mt-0.5">Pemberian ikhlas klien</p>
-              </div>
-
-              <div>
-                <label class="block text-xs font-semibold text-espresso mb-1">Jumlah Bayaran (RM) *</label>
-                <input type="number" id="sAmount" step="0.01" min="0" required placeholder="0.00" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm outline-none focus:border-terracotta font-semibold" />
-              </div>
-
-              <!-- Pilihan Servis Tambahan / Add-on -->
-              <div class="sm:col-span-2 lg:col-span-4 bg-linen/60 border border-sandBorder rounded-2xl p-3.5 space-y-2">
-                <div class="flex items-center justify-between">
-                  <label class="text-xs font-semibold text-espresso flex items-center gap-1.5">
-                    <i data-lucide="plus-square" class="w-3.5 h-3.5 text-terracotta"></i>
-                    Servis Tambahan / Add-on (Pilihan — Auto-Kira &amp; Auto-Tolak Stok)
-                  </label>
-                  <button type="button" onclick="switchTab('formulas')" class="text-[11px] font-semibold text-terracotta hover:underline">
-                    + Urus Senarai Add-on
-                  </button>
-                </div>
+              <!-- Servis Tambahan / Add-on -->
+              <div class="bg-linen/60 border border-sandBorder rounded-2xl p-3.5 space-y-2">
+                <label class="text-xs font-semibold text-espresso flex items-center gap-1.5">
+                  <i data-lucide="plus-square" class="w-3.5 h-3.5 text-terracotta"></i>
+                  Servis Tambahan / Add-on
+                </label>
                 <div id="sAddonsContainer" class="flex flex-wrap gap-2"></div>
               </div>
 
-              <div class="sm:col-span-2 lg:col-span-3">
-                <label class="block text-xs font-semibold text-espresso mb-1">Catatan / Lokasi Outcall</label>
-                <input type="text" id="sNotes" placeholder="Contoh: Ref QR / Fokus bahu & belakang" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm outline-none focus:border-terracotta" />
+              <!-- Caj Outcall, Diskaun, Tips, Jumlah Bayaran -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div id="sOutcallFeeWrap" class="hidden">
+                  <label class="block text-xs font-semibold text-terracotta mb-1">Caj Perjalanan / Outcall (RM)</label>
+                  <input type="number" id="sOutcallFee" step="0.01" min="0" value="0.00" oninput="recalcSaleAmount()" class="w-full bg-terracotta-soft/30 border border-terracotta/40 rounded-xl px-3 py-2 text-sm text-espresso font-semibold outline-none focus:border-terracotta" />
+                </div>
+
+                <div>
+                  <div class="flex items-center justify-between mb-1">
+                    <label class="block text-xs font-semibold text-sage">Diskaun Rawatan</label>
+                    <span id="sDiscountPreview" class="text-[10px] font-semibold text-sage hidden"></span>
+                  </div>
+                  <div class="flex rounded-xl overflow-hidden border border-sandBorder bg-linen/50 focus-within:border-terracotta">
+                    <select id="sDiscountType" onchange="recalcSaleAmount()" class="bg-sand/70 text-espresso text-xs font-bold px-2 py-2 outline-none border-r border-sandBorder cursor-pointer">
+                      <option value="RM">RM</option>
+                      <option value="PCT">%</option>
+                    </select>
+                    <input type="number" id="sDiscountValue" step="0.01" min="0" value="0" oninput="recalcSaleAmount()" class="w-full bg-transparent px-2.5 py-2 text-sm text-espresso font-semibold outline-none" />
+                  </div>
+                  <p class="text-[10px] text-espresso-muted mt-0.5">Tidak termasuk caj outcall &amp; tips.</p>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-amberSpa mb-1">Tips (RM)</label>
+                  <input type="number" id="sTips" step="0.01" min="0" value="0.00" oninput="recalcSaleAmount()" class="w-full bg-amberSpa-soft/40 border border-amberSpa/40 rounded-xl px-3 py-2 text-sm text-espresso font-semibold outline-none focus:border-terracotta" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-espresso mb-1">Jumlah Bayaran (RM) *</label>
+                  <input type="number" id="sAmount" step="0.01" min="0" required placeholder="0.00" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso font-bold outline-none focus:border-terracotta" />
+                </div>
               </div>
 
-              <div class="flex items-end">
-                <button type="submit" class="w-full bg-espresso hover:bg-espresso-dark text-linen font-semibold py-2.5 px-4 rounded-xl shadow-xs transition text-sm flex items-center justify-center gap-1.5">
+              <!-- Pratonton Auto-Tolak Stok -->
+              <div id="saleFormulaPreview" class="hidden bg-linen border border-sandBorder rounded-2xl p-3.5 space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-espresso flex items-center gap-1.5">
+                    <i data-lucide="package-minus" class="w-3.5 h-3.5 text-terracotta"></i>
+                    Pratonton Auto-Tolak Stok
+                  </span>
+                  <span id="salePreviewCogs" class="font-bold text-terracotta">Anggaran COGS: RM 0.00</span>
+                </div>
+                <div id="salePreviewItems" class="flex flex-wrap gap-1.5"></div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-espresso mb-1">Catatan / Lokasi Outcall</label>
+                <input type="text" id="sNotes" placeholder="Contoh: Fokus bahu kanan, lokasi Setiawangsa..." class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
+              </div>
+
+              <label class="flex items-start gap-2.5 p-3 rounded-xl bg-linen/70 border border-sandBorder cursor-pointer hover:border-terracotta/50 transition">
+                <input type="checkbox" id="sSkipStockDeduct" onchange="updateSaleDeductionPreview()" class="accent-terracotta mt-0.5 w-4 h-4 shrink-0" />
+                <div class="text-xs">
+                  <span class="font-semibold text-espresso block">Rekod sahaja (Jangan tolak stok inventori)</span>
+                  <span class="text-[11px] text-espresso-muted">Tandakan jika sesi ini adalah backdate atau stok sudah ditolak sebelum ini.</span>
+                </div>
+              </label>
+
+              <div class="flex justify-end">
+                <button type="submit" class="px-6 py-2.5 rounded-xl bg-espresso hover:bg-espresso-dark text-linen text-sm font-semibold shadow-sm transition flex items-center gap-2">
                   <i data-lucide="plus-circle" class="w-4 h-4 text-terracotta-soft"></i>
-                  <span>Simpan Transaksi</span>
+                  <span>Simpan Transaksi Jualan</span>
                 </button>
               </div>
-
-              <div class="sm:col-span-2 lg:col-span-4">
-                <label class="flex items-start gap-2.5 p-3 rounded-xl bg-linen/70 border border-sandBorder cursor-pointer hover:border-terracotta/50 transition">
-                  <input type="checkbox" id="sSkipStockDeduct" onchange="updateSaleDeductionPreview()" class="accent-terracotta mt-0.5 w-4 h-4 shrink-0" />
-                  <div class="text-xs">
-                    <span class="font-semibold text-espresso block">Rekod sahaja (Jangan tolak stok inventori)</span>
-                    <span class="text-[11px] text-espresso-muted">Tandakan jika sesi ini adalah backdate atau stok sudah ditolak sebelum ini.</span>
-                  </div>
-                </label>
-              </div>
             </form>
-
-            <!-- Live Deduction Preview -->
-            <div id="saleFormulaPreview" class="hidden bg-linen border border-sandBorder rounded-2xl p-4 space-y-2">
-              <div class="flex items-center justify-between text-xs">
-                <span class="font-bold uppercase tracking-wider text-terracotta flex items-center gap-1.5">
-                  <i data-lucide="flask-conical" class="w-3.5 h-3.5"></i> Pratonton Bahan Akan Ditolak:
-                </span>
-                <span id="salePreviewCogs" class="font-semibold text-espresso"></span>
-              </div>
-              <div id="salePreviewItems" class="flex flex-wrap gap-2 text-xs"></div>
-            </div>
           </div>
 
-          <!-- Sales List -->
-          <div class="bg-alabaster p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
+          <!-- Senarai Transaksi Jualan -->
+          <div class="bg-alabaster p-5 sm:p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <h3 class="text-lg font-serif font-semibold text-espresso">Senarai Transaksi Jualan</h3>
-              <div class="flex flex-wrap gap-2">
-                <select id="filterSaleType" onchange="renderSales()" class="bg-linen border border-sandBorder rounded-xl px-3 py-1.5 text-xs font-medium">
-                  <option value="ALL">Semua Sesi</option>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="filterSaleType" onchange="renderSales()" class="bg-linen border border-sandBorder rounded-xl px-3 py-1.5 text-xs font-semibold text-espresso outline-none">
+                  <option value="ALL">Semua Jenis Sesi</option>
                   <option value="Incall">Incall</option>
                   <option value="House Call">House Call</option>
                 </select>
-                <input type="text" id="filterSaleSearch" oninput="renderSales()" placeholder="Cari pelanggan / resit..." class="bg-linen border border-sandBorder rounded-xl px-3 py-1.5 text-xs w-44 outline-none focus:border-terracotta" />
+                <input type="text" id="filterSaleSearch" oninput="renderSales()" placeholder="Cari pelanggan / resit..." class="bg-linen border border-sandBorder rounded-xl px-3 py-1.5 text-xs text-espresso outline-none focus:border-terracotta" />
               </div>
             </div>
 
             <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse text-sm">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
-                  <tr class="border-b border-sandBorder text-espresso-muted text-[11px] uppercase bg-linen/70">
-                    <th class="py-3 px-3 rounded-tl-xl">Tarikh &amp; Resit</th>
-                    <th class="py-3 px-3">Pelanggan</th>
-                    <th class="py-3 px-3">Rawatan &amp; Jenis</th>
-                    <th class="py-3 px-3">Bayaran</th>
-                    <th class="py-3 px-3 text-right">Jumlah (RM)</th>
-                    <th class="py-3 px-3 text-center rounded-tr-xl">Tindakan</th>
+                  <tr class="border-b border-sandBorder text-[11px] uppercase tracking-wider text-espresso-muted bg-linen/50">
+                    <th class="py-2.5 px-3">Tarikh / Resit</th>
+                    <th class="py-2.5 px-3">Pelanggan</th>
+                    <th class="py-2.5 px-3">Rawatan &amp; Add-on</th>
+                    <th class="py-2.5 px-3">Bayaran</th>
+                    <th class="py-2.5 px-3 text-right">Jumlah (RM)</th>
+                    <th class="py-2.5 px-3 text-center">Tindakan</th>
                   </tr>
                 </thead>
                 <tbody id="salesTableBody" class="divide-y divide-sandBorder/60"></tbody>
               </table>
             </div>
-            <p id="salesEmptyState" class="hidden text-center text-espresso-muted text-sm py-8">Tiada rekod jualan ditemui.</p>
+            <div id="salesEmptyState" class="hidden py-10 text-center text-xs text-espresso-muted">
+              Tiada transaksi jualan direkodkan lagi.
+            </div>
           </div>
         </section>
 
-        <!-- ========================================================= -->
-        <!-- MODULE 3: PERBELANJAAN (EXPENSES)                         -->
-        <!-- ========================================================= -->
-        <section id="view-expenses" class="hidden space-y-6">
-          <div class="bg-alabaster p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
-            <div>
-              <h3 class="text-lg font-serif font-semibold text-espresso">Rekod Perbelanjaan Perniagaan</h3>
-              <p class="text-xs text-espresso-muted">Dikategorikan mengikut pelepasan cukai LHDN (Borang B).</p>
+        <!-- ========================================= -->
+        <!-- VIEW 3: CRM & ALERT KLIEN                 -->
+        <!-- ========================================= -->
+        <section id="view-crm" class="hidden space-y-5">
+          <div class="bg-alabaster p-5 sm:p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-sandBorder pb-3">
+              <div>
+                <h3 class="text-lg font-serif font-semibold text-espresso">Direktori CRM &amp; Alert Susulan</h3>
+                <p class="text-xs text-espresso-muted">Pematuhan PDPA 2010 &bull; Jejak klien hampir sebulan (&lt;30h), 2 bulan (&lt;60h), 3 bulan (&lt;90h) &amp; kritikal (&ge;90h).</p>
+              </div>
+              <button onclick="openClientModal()" class="px-4 py-2 rounded-xl bg-espresso hover:bg-espresso-dark text-linen text-xs font-semibold transition flex items-center gap-1.5 self-start sm:self-auto">
+                <i data-lucide="user-plus" class="w-4 h-4 text-terracotta-soft"></i>
+                <span>Tambah Pelanggan</span>
+              </button>
             </div>
 
-            <form id="expenseForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+            <!-- Filter Tabs -->
+            <div class="flex flex-wrap gap-2">
+              <button id="crmTab-ALL" onclick="setCrmFilter('ALL')" class="crm-tab active px-3 py-1.5 rounded-xl border border-sandBorder bg-linen text-xs font-semibold text-espresso transition">
+                Semua (<span id="crmCountAll">0</span>)
+              </button>
+              <button id="crmTab-M1" onclick="setCrmFilter('M1')" class="crm-tab px-3 py-1.5 rounded-xl border border-sandBorder bg-linen text-xs font-semibold text-terracotta transition">
+                Hampir Sebulan &lt;30h (<span id="crmCountM1">0</span>)
+              </button>
+              <button id="crmTab-M2" onclick="setCrmFilter('M2')" class="crm-tab px-3 py-1.5 rounded-xl border border-sandBorder bg-linen text-xs font-semibold text-amberSpa transition">
+                2 Bulan &lt;60h (<span id="crmCountM2">0</span>)
+              </button>
+              <button id="crmTab-M3" onclick="setCrmFilter('M3')" class="crm-tab px-3 py-1.5 rounded-xl border border-sandBorder bg-linen text-xs font-semibold text-clay transition">
+                3 Bulan &lt;90h (<span id="crmCountM3">0</span>)
+              </button>
+              <button id="crmTab-CRIT" onclick="setCrmFilter('CRIT')" class="crm-tab px-3 py-1.5 rounded-xl border border-sandBorder bg-linen text-xs font-semibold text-clay transition">
+                Kritikal &ge;90h (<span id="crmCountCrit">0</span>)
+              </button>
+              <button id="crmTab-INCOMPLETE" onclick="setCrmFilter('INCOMPLETE')" class="crm-tab px-3 py-1.5 rounded-xl border border-sandBorder bg-linen text-xs font-semibold text-espresso-muted transition">
+                Data Lopong (<span id="crmCountIncomplete">0</span>)
+              </button>
+            </div>
+
+            <div class="flex justify-end">
+              <input type="text" id="crmSearch" oninput="renderCRM()" placeholder="Cari nama, telefon atau emel..." class="w-full sm:w-72 bg-linen border border-sandBorder rounded-xl px-3.5 py-2 text-xs text-espresso outline-none focus:border-terracotta" />
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr class="border-b border-sandBorder text-[11px] uppercase tracking-wider text-espresso-muted bg-linen/50">
+                    <th class="py-2.5 px-3">Pelanggan</th>
+                    <th class="py-2.5 px-3">Sesi Terakhir</th>
+                    <th class="py-2.5 px-3 text-center">Status Alert</th>
+                    <th class="py-2.5 px-3 text-center">Kekerapan</th>
+                    <th class="py-2.5 px-3 text-right">Jumlah Belanja</th>
+                    <th class="py-2.5 px-3 text-center">Tindakan / PDPA</th>
+                  </tr>
+                </thead>
+                <tbody id="crmTableBody" class="divide-y divide-sandBorder/60"></tbody>
+              </table>
+            </div>
+            <div id="crmEmptyState" class="hidden py-10 text-center text-xs text-espresso-muted">
+              Tiada profil pelanggan ditemui untuk penapis ini.
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================= -->
+        <!-- VIEW 4: E-BORANG CONSENT (PDPA & SHA-256) -->
+        <!-- ========================================= -->
+        <section id="view-consent" class="hidden space-y-6">
+          <!-- Stats & Settings Bar -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-alabaster p-5 rounded-2xl border border-sandBorder shadow-sm">
+              <span class="text-xs font-semibold text-espresso-muted">Telah Ditandatangani</span>
+              <div id="consentStatSigned" class="text-2xl font-bold text-sage mt-1">0</div>
+            </div>
+            <div class="bg-alabaster p-5 rounded-2xl border border-sandBorder shadow-sm">
+              <span class="text-xs font-semibold text-espresso-muted">Menunggu Tandatangan</span>
+              <div id="consentStatPending" class="text-2xl font-bold text-amberSpa mt-1">0</div>
+            </div>
+            <div class="bg-alabaster p-5 rounded-2xl border border-sandBorder shadow-sm flex flex-col justify-between gap-2">
               <div>
-                <label class="block text-xs font-semibold text-espresso mb-1">Tarikh *</label>
-                <input type="date" id="eDate" required class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm outline-none focus:border-terracotta" />
+                <span class="text-xs font-semibold text-espresso-muted block">Templat Aktif</span>
+                <span id="consentActiveTemplateName" class="text-sm font-bold text-espresso">Borang Persetujuan Rawatan v1</span>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="openTemplateEditorModal()" class="px-2.5 py-1 rounded-lg bg-sand hover:bg-sandBorder text-espresso text-[11px] font-semibold">Sunting Templat</button>
+                <button onclick="openConsentSettingsModal()" class="px-2.5 py-1 rounded-lg bg-linen border border-sandBorder text-espresso text-[11px] font-semibold">Domain &amp; Webhook</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Jana Pautan Borang Baharu -->
+          <div class="bg-alabaster p-5 sm:p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
+            <div class="border-b border-sandBorder pb-3">
+              <h3 class="text-lg font-serif font-semibold text-espresso">Jana Pautan E-Consent Pelanggan</h3>
+              <p class="text-xs text-espresso-muted">Pautan unik bertoken dengan cap kriptografi <strong>SHA-256</strong> &amp; sokongan tandatangan atas skrin telefon.</p>
+            </div>
+
+            <form id="giveConsentForm" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+              <div>
+                <label class="block text-xs font-semibold text-espresso mb-1">Nama Pelanggan *</label>
+                <input type="text" id="gcName" list="customerDatalist" required onblur="autoFillConsentPhone()" onchange="autoFillConsentPhone()" placeholder="Contoh: Remy" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
               </div>
               <div>
-                <label class="block text-xs font-semibold text-espresso mb-1">Kategori LHDN *</label>
-                <select id="eCategory" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm outline-none focus:border-terracotta">
-                  <option value="Belian Bahan / Stok">Belian Bahan / Stok</option>
-                  <option value="Bahan/Bekalan">Bahan / Bekalan Rawatan</option>
-                  <option value="Pengangkutan/Outcall">Pengangkutan / Outcall</option>
-                  <option value="Utiliti">Utiliti (Air, Elektrik, Tel)</option>
-                  <option value="Sewa/Penyelenggaraan">Sewa / Penyelenggaraan</option>
-                  <option value="Pemasaran">Pemasaran &amp; Iklan</option>
-                  <option value="Lain-lain">Lain-lain Kos Operasi</option>
+                <label class="block text-xs font-semibold text-espresso mb-1">No. Telefon (601...) *</label>
+                <input type="tel" id="gcPhone" required placeholder="60123456789" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-espresso mb-1">Templat Borang</label>
+                <select id="gcTemplate" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta"></select>
+              </div>
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-espresso hover:bg-espresso-dark text-linen text-xs font-semibold transition flex items-center justify-center gap-1.5">
+                <i data-lucide="link" class="w-4 h-4 text-terracotta-soft"></i>
+                <span>Jana Pautan</span>
+              </button>
+            </form>
+
+            <!-- Generated Link Output -->
+            <div id="generatedConsentBox" class="hidden bg-linen border border-sandBorder rounded-2xl p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-sage">Pautan Berjaya Dijana!</span>
+                <span id="gcTokenBadge" class="font-mono text-[11px] px-2 py-0.5 rounded bg-sand text-espresso"></span>
+              </div>
+              <pre id="gcMessagePreview" class="whitespace-pre-wrap text-xs font-sans text-espresso-light bg-alabaster p-3 rounded-xl border border-sandBorder"></pre>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="copyGeneratedConsentMsg()" class="px-3.5 py-2 rounded-xl bg-espresso text-linen text-xs font-semibold">Salin Mesej</button>
+                <a id="gcWaLink" href="#" target="_blank" class="px-3.5 py-2 rounded-xl bg-sage text-alabaster text-xs font-semibold inline-flex items-center gap-1.5">
+                  <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> Hantar WhatsApp
+                </a>
+                <button type="button" id="gcOpenClientBtn" class="px-3.5 py-2 rounded-xl bg-terracotta text-alabaster text-xs font-semibold">Buka Pratonton Borang</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Senarai Rekod E-Consent -->
+          <div class="bg-alabaster p-5 sm:p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <h3 class="text-lg font-serif font-semibold text-espresso">Rekod Borang Persetujuan</h3>
+              <div class="flex flex-wrap gap-2">
+                <select id="filterConsentStatus" onchange="renderConsent()" class="bg-linen border border-sandBorder rounded-xl px-3 py-1.5 text-xs font-semibold text-espresso outline-none">
+                  <option value="ALL">Semua Status</option>
+                  <option value="SIGNED">Ditandatangani</option>
+                  <option value="PENDING">Menunggu</option>
                 </select>
+                <input type="text" id="filterConsentSearch" oninput="renderConsent()" placeholder="Cari nama / hash SHA-256..." class="bg-linen border border-sandBorder rounded-xl px-3 py-1.5 text-xs text-espresso outline-none focus:border-terracotta" />
               </div>
-              <div>
-                <label class="block text-xs font-semibold text-espresso mb-1">Jumlah (RM) *</label>
-                <input type="number" id="eAmount" step="0.01" min="0" required placeholder="0.00" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm outline-none focus:border-terracotta font-semibold" />
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr class="border-b border-sandBorder text-[11px] uppercase tracking-wider text-espresso-muted bg-linen/50">
+                    <th class="py-2.5 px-3">Tarikh</th>
+                    <th class="py-2.5 px-3">Pelanggan</th>
+                    <th class="py-2.5 px-3">Templat</th>
+                    <th class="py-2.5 px-3">Status</th>
+                    <th class="py-2.5 px-3">Hash SHA-256</th>
+                    <th class="py-2.5 px-3 text-center">Tindakan</th>
+                  </tr>
+                </thead>
+                <tbody id="consentTableBody" class="divide-y divide-sandBorder/60"></tbody>
+              </table>
+            </div>
+            <div id="consentEmptyState" class="hidden py-10 text-center text-xs text-espresso-muted">
+              Tiada rekod E-Borang Consent buat masa ini.
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================= -->
+        <!-- VIEW 5: TREATMENT FORMULAS                -->
+        <!-- ========================================= -->
+        <section id="view-formulas" class="hidden space-y-6">
+          <div class="bg-alabaster p-5 sm:p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
+            <div class="border-b border-sandBorder pb-3">
+              <h3 class="text-lg font-serif font-semibold text-espresso">Cipta Treatment Formula / Add-on Baharu</h3>
+              <p class="text-xs text-espresso-muted">Padankan bahan inventori dengan pakej rawatan atau add-on (cth: Scrub Badan, Manscaping) untuk kiraan COGS &amp; Auto-Tolak Stok.</p>
+            </div>
+
+            <form id="formulaForm" class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-4 gap-3.5">
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-semibold text-espresso mb-1">Nama Rawatan / Pakej / Add-on *</label>
+                  <input type="text" id="fName" required placeholder="Contoh: Urutan Tradisional 90 Minit" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3.5 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-espresso mb-1">Kategori *</label>
+                  <select id="fType" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta">
+                    <option value="main">Rawatan Utama</option>
+                    <option value="addon">Add-on / Tambahan</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-espresso mb-1">Harga Jualan (RM) *</label>
+                  <input type="number" id="fPrice" step="0.01" min="0" required placeholder="150.00" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3.5 py-2 text-sm text-espresso font-semibold outline-none focus:border-terracotta" />
+                </div>
               </div>
-              <div>
-                <label class="block text-xs font-semibold text-espresso mb-1">Catatan *</label>
-                <input type="text" id="eNotes" required placeholder="Contoh: Beli Minyak Kelapa 2L" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm outline-none focus:border-terracotta" />
+
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <label class="text-xs font-semibold text-espresso">Senarai Bahan / Alatan Digunakan</label>
+                  <button type="button" onclick="addFormulaIngredientRow()" class="text-xs font-semibold text-terracotta hover:underline flex items-center gap-1">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Bahan / Alatan
+                  </button>
+                </div>
+                <div id="formulaIngredientsContainer" class="space-y-2"></div>
               </div>
-              <div>
-                <button type="submit" class="w-full bg-espresso hover:bg-espresso-dark text-linen font-semibold py-2.5 px-4 rounded-xl shadow-xs transition text-sm">
-                  + Rekod Belanja
+
+              <div class="flex justify-end">
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-espresso hover:bg-espresso-dark text-linen text-xs font-semibold transition">
+                  Simpan Formula
                 </button>
               </div>
             </form>
           </div>
 
-          <div class="bg-alabaster p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
-            <div class="flex items-center justify-between">
-              <h3 class="text-lg font-serif font-semibold text-espresso">Senarai Perbelanjaan</h3>
-              <span id="expenseTotalBadge" class="text-xs font-bold bg-clay-soft text-clay px-3 py-1 rounded-full">Jumlah: RM 0.00</span>
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse text-sm">
-                <thead>
-                  <tr class="border-b border-sandBorder text-espresso-muted text-[11px] uppercase bg-linen/70">
-                    <th class="py-3 px-3 rounded-tl-xl">Tarikh</th>
-                    <th class="py-3 px-3">Kategori LHDN</th>
-                    <th class="py-3 px-3">Catatan</th>
-                    <th class="py-3 px-3 text-right">Jumlah (RM)</th>
-                    <th class="py-3 px-3 text-center rounded-tr-xl">Tindakan</th>
-                  </tr>
-                </thead>
-                <tbody id="expensesTableBody" class="divide-y divide-sandBorder/60"></tbody>
-              </table>
-            </div>
-            <p id="expensesEmptyState" class="hidden text-center text-espresso-muted text-sm py-8">Tiada rekod perbelanjaan.</p>
-          </div>
+          <!-- Formulas Grid -->
+          <div id="formulasGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
         </section>
 
-        <!-- ========================================================= -->
-        <!-- MODULE 4: INVENTORI & RAMALAN ORDER PINTAR                -->
-        <!-- ========================================================= -->
+        <!-- ========================================= -->
+        <!-- VIEW 6: INVENTORI & RAMALAN ORDER         -->
+        <!-- ========================================= -->
         <section id="view-inventory" class="hidden space-y-6">
-          <div class="bg-alabaster p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
-            <div>
-              <h3 class="text-lg font-serif font-semibold text-espresso">Tambah Item Inventori / Bahan</h3>
-              <p class="text-xs text-espresso-muted">Menyokong kos seunit sehingga 4 tempat perpuluhan (cth: RM 0.0650/ml) untuk kiraan COGS tepat.</p>
+          <div class="bg-alabaster p-5 sm:p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
+            <div class="border-b border-sandBorder pb-3">
+              <h3 class="text-lg font-serif font-semibold text-espresso">Tambah Bahan / Stok Inventori Baharu</h3>
+              <p class="text-xs text-espresso-muted">Pantau baki bahan, kiraan <strong>Weighted Average Cost (WAC)</strong> semasa restock, dan ramalan tarikh habis stok.</p>
             </div>
 
             <form id="inventoryForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
               <div class="lg:col-span-2">
                 <label class="block text-xs font-semibold text-espresso mb-1">Nama Bahan *</label>
-                <input type="text" id="iName" required placeholder="Contoh: Minyak Kelapa Fraksinasi" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm outline-none focus:border-terracotta" />
+                <input type="text" id="iName" required placeholder="cth: Minyak Kelapa Fraksinasi" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
               </div>
               <div>
-                <label class="block text-xs font-semibold text-espresso mb-1">Stok Semasa *</label>
-                <input type="number" id="iStock" step="0.01" min="0" required placeholder="1000" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm outline-none focus:border-terracotta" />
+                <label class="block text-xs font-semibold text-espresso mb-1">Stok Awal *</label>
+                <input type="number" id="iStock" step="0.01" min="0" required placeholder="1000" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
               </div>
               <div>
                 <label class="block text-xs font-semibold text-espresso mb-1">Unit *</label>
-                <select id="iUnit" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm outline-none focus:border-terracotta">
+                <select id="iUnit" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta">
                   <option value="ml">ml</option>
                   <option value="pcs">pcs</option>
                   <option value="helai">helai</option>
@@ -752,347 +896,188 @@
               </div>
               <div>
                 <label class="block text-xs font-semibold text-espresso mb-1">Kos/Unit (RM) *</label>
-                <input type="number" id="iCost" step="0.0001" min="0" required placeholder="0.0650" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm outline-none focus:border-terracotta" />
+                <input type="number" id="iCost" step="0.0001" min="0" required placeholder="0.0650" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
               </div>
               <div class="grid grid-cols-2 gap-2">
                 <div>
-                  <label class="block text-xs font-semibold text-espresso mb-1">Min Stok</label>
-                  <input type="number" id="iMin" min="0" required value="200" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-2.5 py-2 text-sm outline-none focus:border-terracotta" />
+                  <label class="block text-xs font-semibold text-espresso mb-1">Min</label>
+                  <input type="number" id="iMin" min="0" value="200" required class="w-full bg-linen/50 border border-sandBorder rounded-xl px-2.5 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-espresso mb-1">Lead (Hari)</label>
-                  <input type="number" id="iLead" min="1" required value="5" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-2.5 py-2 text-sm outline-none focus:border-terracotta" />
+                  <label class="block text-xs font-semibold text-espresso mb-1">Lead (h)</label>
+                  <input type="number" id="iLead" min="1" value="5" required class="w-full bg-linen/50 border border-sandBorder rounded-xl px-2.5 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
                 </div>
               </div>
-              <div class="sm:col-span-2 lg:col-span-6 flex justify-end">
-                <button type="submit" class="bg-espresso hover:bg-espresso-dark text-linen font-semibold py-2 px-5 rounded-xl text-sm transition">
-                  + Tambah ke Inventori
+              <div class="sm:col-span-2 lg:col-span-6 flex justify-end pt-1">
+                <button type="submit" class="px-5 py-2 rounded-xl bg-espresso hover:bg-espresso-dark text-linen text-xs font-semibold transition">
+                  + Tambah Bahan
                 </button>
               </div>
             </form>
           </div>
 
-          <!-- Inventory Forecast Table -->
-          <div class="bg-alabaster p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
-            <h3 class="text-lg font-serif font-semibold text-espresso">Status Stok &amp; Ramalan Pesanan (Log 30 Hari)</h3>
+          <!-- Status Stok & Ramalan Pesanan -->
+          <div class="bg-alabaster p-5 sm:p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
+            <h3 class="text-lg font-serif font-semibold text-espresso">Status Stok &amp; Ramalan Pesanan</h3>
             <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse text-sm">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
-                  <tr class="border-b border-sandBorder text-espresso-muted text-[11px] uppercase bg-linen/70">
-                    <th class="py-3 px-3 rounded-tl-xl">Bahan &amp; Kos</th>
-                    <th class="py-3 px-3 text-right">Stok Semasa</th>
-                    <th class="py-3 px-3 text-right">Purata Guna/Hari</th>
-                    <th class="py-3 px-3 text-center">Baki Hari &amp; Anggaran Habis</th>
-                    <th class="py-3 px-3 text-center">Status Order</th>
-                    <th class="py-3 px-3 text-center rounded-tr-xl">Tindakan</th>
+                  <tr class="border-b border-sandBorder text-[11px] uppercase tracking-wider text-espresso-muted bg-linen/50">
+                    <th class="py-2.5 px-3">Bahan &amp; Harga Belian</th>
+                    <th class="py-2.5 px-3 text-right">Baki Stok</th>
+                    <th class="py-2.5 px-3 text-right">Guna / Hari</th>
+                    <th class="py-2.5 px-3 text-center">Ramalan Habis</th>
+                    <th class="py-2.5 px-3 text-center">Status</th>
+                    <th class="py-2.5 px-3 text-center">Tindakan</th>
                   </tr>
                 </thead>
                 <tbody id="inventoryTableBody" class="divide-y divide-sandBorder/60"></tbody>
               </table>
             </div>
-            <p id="inventoryEmptyState" class="hidden text-center text-espresso-muted text-sm py-8">Tiada item inventori.</p>
+            <div id="inventoryEmptyState" class="hidden py-10 text-center text-xs text-espresso-muted">
+              Tiada bahan inventori direkodkan lagi.
+            </div>
           </div>
 
-          <!-- Stock Movement Logs -->
-          <div class="bg-alabaster p-6 rounded-2xl border border-sandBorder shadow-sm space-y-3">
+          <!-- Log Pergerakan Stok Terkini -->
+          <div class="bg-alabaster p-5 sm:p-6 rounded-2xl border border-sandBorder shadow-sm space-y-3">
             <h3 class="text-base font-serif font-semibold text-espresso">Log Pergerakan Stok Terkini</h3>
-            <div class="overflow-x-auto max-h-60 overflow-y-auto">
+            <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr class="border-b border-sandBorder text-espresso-muted uppercase bg-linen/70 sticky top-0">
+                  <tr class="border-b border-sandBorder text-[10px] uppercase tracking-wider text-espresso-muted bg-linen/50">
                     <th class="py-2 px-3">Tarikh</th>
                     <th class="py-2 px-3">Bahan</th>
                     <th class="py-2 px-3">Jenis</th>
                     <th class="py-2 px-3 text-right">Kuantiti</th>
-                    <th class="py-2 px-3">Rujukan</th>
+                    <th class="py-2 px-3">Rujukan / Kos Baharu</th>
                   </tr>
                 </thead>
-                <tbody id="stockLogsTableBody" class="divide-y divide-sandBorder/60"></tbody>
+                <tbody id="stockLogsTableBody" class="divide-y divide-sandBorder/50"></tbody>
               </table>
             </div>
           </div>
         </section>
 
-        <!-- ========================================================= -->
-        <!-- MODULE 5: TREATMENT FORMULAS (RESIPI & COGS)              -->
-        <!-- ========================================================= -->
-        <section id="view-formulas" class="hidden space-y-6">
-          <div class="bg-alabaster p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
-            <div>
-              <h3 class="text-lg font-serif font-semibold text-espresso">Bina Treatment Formula Baharu</h3>
-              <p class="text-xs text-espresso-muted">Padankan rawatan dengan bahan/consumables untuk kiraan COGS &amp; auto-tolak stok.</p>
+        <!-- ========================================= -->
+        <!-- VIEW 7: PERBELANJAAN                      -->
+        <!-- ========================================= -->
+        <section id="view-expenses" class="hidden space-y-6">
+          <div class="bg-alabaster p-5 sm:p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
+            <div class="border-b border-sandBorder pb-3">
+              <h3 class="text-lg font-serif font-semibold text-espresso">Rekod Perbelanjaan Perniagaan</h3>
+              <p class="text-xs text-espresso-muted">Semua perbelanjaan dikategorikan secara automatik untuk Penyata Untung Rugi LHDN.</p>
             </div>
 
-            <form id="formulaForm" class="space-y-4">
-              <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
-                <div class="sm:col-span-2">
-                  <label class="block text-xs font-semibold text-espresso mb-1">Nama Rawatan / Pakej / Add-on *</label>
-                  <input type="text" id="fName" required placeholder="Contoh: Urutan Tradisional 90 Minit / Scrub Badan" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm outline-none focus:border-terracotta" />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-espresso mb-1">Kategori *</label>
-                  <select id="fType" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm outline-none focus:border-terracotta">
-                    <option value="main">Rawatan Utama</option>
-                    <option value="addon">Add-on / Tambahan</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-espresso mb-1">Harga Jualan (RM) *</label>
-                  <input type="number" id="fPrice" step="0.01" min="0" required placeholder="150.00" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm outline-none focus:border-terracotta font-semibold" />
-                </div>
+            <form id="expenseForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 items-end">
+              <div>
+                <label class="block text-xs font-semibold text-espresso mb-1">Tarikh *</label>
+                <input type="date" id="eDate" required class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
               </div>
-
-              <div class="space-y-2">
-                <div class="flex items-center justify-between">
-                  <label class="text-xs font-semibold text-espresso">Bahan / Consumables Digunakan</label>
-                  <button type="button" onclick="addFormulaIngredientRow()" class="text-xs font-semibold text-terracotta hover:underline flex items-center gap-1">
-                    <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Bahan
-                  </button>
-                </div>
-                <div id="formulaIngredientsContainer" class="space-y-2"></div>
+              <div>
+                <label class="block text-xs font-semibold text-espresso mb-1">Kategori *</label>
+                <select id="eCategory" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta">
+                  <option value="Belian Bahan / Stok">Belian Bahan / Stok</option>
+                  <option value="Bahan/Bekalan">Bahan/Bekalan</option>
+                  <option value="Pengangkutan/Outcall">Pengangkutan/Outcall</option>
+                  <option value="Utiliti">Utiliti</option>
+                  <option value="Pemasaran">Pemasaran</option>
+                  <option value="Sewa">Sewa</option>
+                  <option value="Peralatan / Aset">Peralatan / Aset</option>
+                  <option value="Lain-lain">Lain-lain</option>
+                </select>
               </div>
-
-              <div class="flex justify-end">
-                <button type="submit" class="bg-espresso hover:bg-espresso-dark text-linen font-semibold py-2.5 px-5 rounded-xl text-sm transition">
-                  Simpan Formula
+              <div>
+                <label class="block text-xs font-semibold text-espresso mb-1">Jumlah (RM) *</label>
+                <input type="number" id="eAmount" step="0.01" min="0" required placeholder="0.00" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso font-bold outline-none focus:border-terracotta" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-espresso mb-1">Catatan / Pembekal *</label>
+                <input type="text" id="eNotes" required placeholder="cth: Restock minyak &amp; tuala" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
+              </div>
+              <div class="sm:col-span-2 lg:col-span-4 flex justify-end">
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-espresso hover:bg-espresso-dark text-linen text-xs font-semibold transition">
+                  Simpan Perbelanjaan
                 </button>
               </div>
             </form>
           </div>
 
-          <!-- Formulas Cards Grid -->
-          <div id="formulasGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
-        </section>
-
-        <!-- ========================================================= -->
-        <!-- MODULE 6: CRM, TREND PELANGGAN & PEMATUHAN PDPA           -->
-        <!-- ========================================================= -->
-        <section id="view-crm" class="hidden space-y-6">
-          <!-- Alert & Incomplete Profile Filter Tabs -->
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex flex-wrap gap-2">
-              <button onclick="setCrmFilter('ALL')" id="crmTab-ALL" class="crm-tab active px-3.5 py-2 rounded-xl text-xs font-semibold border border-sandBorder bg-alabaster transition">
-                Semua Klien (<span id="crmCountAll">0</span>)
-              </button>
-              <button onclick="setCrmFilter('CRIT')" id="crmTab-CRIT" class="crm-tab px-3.5 py-2 rounded-xl text-xs font-semibold border border-clay/40 bg-clay-soft text-clay transition">
-                &ge; 90 Hari / Kritikal (<span id="crmCountCrit">0</span>)
-              </button>
-              <button onclick="setCrmFilter('M3')" id="crmTab-M3" class="crm-tab px-3.5 py-2 rounded-xl text-xs font-semibold border border-clay/25 bg-clay-soft/60 text-clay transition">
-                3 Bulan (60-89h / &lt;90h) (<span id="crmCountM3">0</span>)
-              </button>
-              <button onclick="setCrmFilter('M2')" id="crmTab-M2" class="crm-tab px-3.5 py-2 rounded-xl text-xs font-semibold border border-amberSpa/35 bg-amberSpa-soft text-amberSpa transition">
-                2 Bulan (30-59h / &lt;60h) (<span id="crmCountM2">0</span>)
-              </button>
-              <button onclick="setCrmFilter('M1')" id="crmTab-M1" class="crm-tab px-3.5 py-2 rounded-xl text-xs font-semibold border border-terracotta/35 bg-terracotta-soft text-terracotta transition">
-                Hampir Sebulan (21-29h / &lt;30h) (<span id="crmCountM1">0</span>)
-              </button>
-              <button onclick="setCrmFilter('INCOMPLETE')" id="crmTab-INCOMPLETE" class="crm-tab px-3.5 py-2 rounded-xl text-xs font-semibold border border-amberSpa/40 bg-alabaster text-espresso transition flex items-center gap-1.5">
-                <i data-lucide="alert-circle" class="w-3.5 h-3.5 text-amberSpa"></i>
-                Maklumat Lopong (<span id="crmCountIncomplete">0</span>)
-              </button>
-            </div>
-            <button onclick="openClientModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-espresso hover:bg-espresso-dark text-linen text-xs font-semibold shadow-xs transition">
-              <i data-lucide="user-plus" class="w-4 h-4 text-terracotta-soft"></i>
-              <span>+ Tambah Pelanggan</span>
-            </button>
-          </div>
-
-          <!-- CRM Table -->
-          <div class="bg-alabaster p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h3 class="text-lg font-serif font-semibold text-espresso">Trend Kekerapan, Profil Boleh Sunting &amp; Kawalan PDPA</h3>
-                <p class="text-xs text-espresso-muted">Klik <strong>Sunting</strong> untuk melengkapkan no. telefon, emel, alamat House Call &amp; nota rawatan yang lopong.</p>
-              </div>
-              <input type="text" id="crmSearch" oninput="renderCRM()" placeholder="Cari nama / telefon / emel..." class="bg-linen border border-sandBorder rounded-xl px-3 py-1.5 text-xs w-full sm:w-56 outline-none focus:border-terracotta" />
+          <div class="bg-alabaster p-5 sm:p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-lg font-serif font-semibold text-espresso">Senarai Perbelanjaan</h3>
+              <span id="expenseTotalBadge" class="px-3 py-1 rounded-full bg-clay-soft text-clay text-xs font-bold">Jumlah: RM 0.00</span>
             </div>
 
             <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse text-sm">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
-                  <tr class="border-b border-sandBorder text-espresso-muted text-[11px] uppercase bg-linen/70">
-                    <th class="py-3 px-3 rounded-tl-xl">Pelanggan &amp; Maklumat</th>
-                    <th class="py-3 px-3">Rawatan Terakhir</th>
-                    <th class="py-3 px-3 text-center">Status Alert</th>
-                    <th class="py-3 px-3 text-center">Kekerapan</th>
-                    <th class="py-3 px-3 text-right">Jumlah Belanja</th>
-                    <th class="py-3 px-3 text-center rounded-tr-xl">Sunting, Follow-up &amp; PDPA</th>
+                  <tr class="border-b border-sandBorder text-[11px] uppercase tracking-wider text-espresso-muted bg-linen/50">
+                    <th class="py-2.5 px-3">Tarikh</th>
+                    <th class="py-2.5 px-3">Kategori</th>
+                    <th class="py-2.5 px-3">Catatan</th>
+                    <th class="py-2.5 px-3 text-right">Jumlah (RM)</th>
+                    <th class="py-2.5 px-3 text-center">Tindakan</th>
                   </tr>
                 </thead>
-                <tbody id="crmTableBody" class="divide-y divide-sandBorder/60"></tbody>
+                <tbody id="expensesTableBody" class="divide-y divide-sandBorder/60"></tbody>
               </table>
             </div>
-            <p id="crmEmptyState" class="hidden text-center text-espresso-muted text-sm py-8">Tiada pelanggan dalam kategori ini.</p>
+            <div id="expensesEmptyState" class="hidden py-10 text-center text-xs text-espresso-muted">
+              Tiada rekod perbelanjaan buat masa ini.
+            </div>
           </div>
         </section>
 
-        <!-- ========================================================= -->
-        <!-- MODULE 7: LAPORAN LHDN (BORANG B)                         -->
-        <!-- ========================================================= -->
+        <!-- ========================================= -->
+        <!-- VIEW 8: LAPORAN LHDN (BORANG B)           -->
+        <!-- ========================================= -->
         <section id="view-lhdn" class="hidden space-y-6">
-          <div class="bg-alabaster p-6 rounded-2xl border border-sandBorder shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="bg-alabaster p-5 sm:p-6 rounded-2xl border border-sandBorder shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <div class="flex flex-wrap items-center gap-2">
-                <h3 class="text-lg font-serif font-semibold text-espresso">Penyata Untung Rugi &amp; Eksport LHDN</h3>
-                <span id="lhdnYearBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-terracotta-soft text-terracotta">Tahun Taksiran Semasa</span>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="text-lg font-serif font-semibold text-espresso">Ringkasan Penyata Untung Rugi (LHDN)</h3>
+                <span id="lhdnYearBadge" class="px-2.5 py-0.5 rounded-full bg-terracotta-soft text-terracotta text-[11px] font-bold">Tahun Semasa</span>
               </div>
-              <p class="text-xs text-espresso-muted mt-0.5">Sedia untuk rujukan Borang B dan penyimpanan rekod 7 tahun LHDN.</p>
+              <p class="text-xs text-espresso-muted mt-0.5">Pilih tahun taksiran untuk menyemak pendapatan, perbelanjaan, dan mengeksport fail CSV Borang B.</p>
             </div>
+
             <div class="flex flex-wrap items-center gap-2">
-              <div class="flex items-center gap-1.5 bg-linen border border-sandBorder rounded-xl px-3 py-1.5">
-                <i data-lucide="calendar" class="w-3.5 h-3.5 text-terracotta"></i>
-                <label for="lhdnYearFilter" class="text-[11px] font-semibold text-espresso-muted">Tahun:</label>
-                <select id="lhdnYearFilter" onchange="renderLHDN()" class="bg-transparent text-xs font-bold text-espresso outline-none cursor-pointer"></select>
-              </div>
-              <button onclick="exportLhdnCSV()" class="px-4 py-2 rounded-xl bg-sage hover:opacity-90 text-alabaster text-xs font-semibold transition flex items-center gap-1.5">
-                <i data-lucide="download" class="w-4 h-4"></i> Export CSV (LHDN)
+              <select id="lhdnYearFilter" onchange="renderLHDN()" class="bg-linen border border-sandBorder rounded-xl px-3 py-2 text-xs font-semibold text-espresso outline-none focus:border-terracotta"></select>
+              <button onclick="exportLhdnCSV()" class="px-3.5 py-2 rounded-xl bg-sage hover:opacity-90 text-alabaster text-xs font-semibold transition flex items-center gap-1.5">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Export CSV (LHDN)
               </button>
-              <button onclick="backupJSON()" class="px-4 py-2 rounded-xl bg-espresso hover:bg-espresso-dark text-linen text-xs font-semibold transition">
+              <button onclick="backupJSON()" class="px-3.5 py-2 rounded-xl bg-espresso hover:bg-espresso-dark text-linen text-xs font-semibold transition">
                 Backup JSON
               </button>
-              <label class="px-4 py-2 rounded-xl bg-sand hover:bg-sandBorder text-espresso text-xs font-semibold cursor-pointer transition">
+              <label class="px-3.5 py-2 rounded-xl bg-sand hover:bg-sandBorder text-espresso text-xs font-semibold cursor-pointer transition">
                 Restore JSON
-                <input type="file" accept=".json" class="hidden" onchange="restoreJSON(event)" />
+                <input type="file" accept=".json" onchange="restoreJSON(event)" class="hidden" />
               </label>
-              <button onclick="restoreEmergencySnapshot()" class="px-4 py-2 rounded-xl bg-amberSpa-soft hover:bg-amberSpa/20 border border-amberSpa/30 text-amberSpa text-xs font-semibold transition flex items-center gap-1.5" title="Pulihkan salinan kecemasan terakhir yang tidak kosong">
-                <i data-lucide="history" class="w-3.5 h-3.5"></i> Pulihkan Snapshot
+              <button onclick="restoreEmergencySnapshot()" class="px-3.5 py-2 rounded-xl bg-terracotta-soft text-terracotta text-xs font-semibold transition">
+                Pulihkan Snapshot
               </button>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <div class="bg-alabaster p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
-              <h4 class="text-base font-serif font-semibold text-espresso border-b border-sandBorder pb-2">Pecahan Pendapatan (Hasil)</h4>
-              <div id="lhdnRevenueBreakdown" class="space-y-2.5 text-sm"></div>
+              <h4 class="text-sm font-bold uppercase tracking-wider text-sage border-b border-sandBorder pb-2">Pendapatan Kasar (Gross Sales)</h4>
+              <div id="lhdnRevenueBreakdown" class="space-y-2.5 text-sm text-espresso"></div>
             </div>
 
             <div class="bg-alabaster p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
-              <h4 class="text-base font-serif font-semibold text-espresso border-b border-sandBorder pb-2">Pecahan Perbelanjaan (Pelepasan)</h4>
-              <div id="lhdnExpenseBreakdown" class="space-y-2.5 text-sm"></div>
+              <h4 class="text-sm font-bold uppercase tracking-wider text-clay border-b border-sandBorder pb-2">Perbelanjaan Dibenarkan</h4>
+              <div id="lhdnExpenseBreakdown" class="space-y-2.5 text-sm text-espresso"></div>
             </div>
           </div>
 
-          <div class="bg-espresso text-linen p-6 rounded-2xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="bg-espresso text-linen p-6 sm:p-7 rounded-2xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <p class="text-xs uppercase tracking-widest text-terracotta-soft font-bold">Anggaran Pendapatan Berkanun (Untung Bersih)</p>
-              <p class="text-xs text-sand/80 mt-0.5">Jumlah Pendapatan ditolak Jumlah Perbelanjaan Perniagaan</p>
+              <p class="text-[11px] uppercase tracking-[0.2em] text-terracotta-soft font-bold">Keuntungan / (Kerugian) Bersih Tahunan</p>
+              <p class="text-xs text-sand/80 mt-0.5">Nilai ini sebagai rujukan pengisytiharan pendapatan perniagaan (Borang B / e-Filing).</p>
             </div>
-            <p id="lhdnNetProfit" class="text-3xl font-serif font-bold text-alabaster">RM 0.00</p>
-          </div>
-        </section>
-
-        <!-- ========================================================= -->
-        <!-- MODULE 8: E-BORANG PERSETUJUAN RAWATAN (CONSENT)          -->
-        <!-- ========================================================= -->
-        <section id="view-consent" class="hidden space-y-6">
-          <!-- 3 Top Summary Cards -->
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div class="bg-alabaster p-5 rounded-2xl border border-sandBorder shadow-sm">
-              <p class="text-xs font-semibold uppercase tracking-wider text-espresso-muted">Borang Ditandatangani</p>
-              <p id="consentStatSigned" class="text-3xl font-extrabold text-sage mt-2">0</p>
-              <p class="text-xs text-espresso-muted mt-1">Disimpan dengan salinan teks asal</p>
-            </div>
-
-            <div class="bg-alabaster p-5 rounded-2xl border border-sandBorder shadow-sm">
-              <p class="text-xs font-semibold uppercase tracking-wider text-espresso-muted">Menunggu Tandatangan</p>
-              <p id="consentStatPending" class="text-3xl font-extrabold text-amberSpa mt-2">0</p>
-              <p class="text-xs text-espresso-muted mt-1">Pautan telah dijana untuk pelanggan</p>
-            </div>
-
-            <div class="bg-alabaster p-5 rounded-2xl border border-sandBorder shadow-sm flex flex-col justify-between gap-3">
-              <div>
-                <p class="text-xs font-semibold uppercase tracking-wider text-espresso-muted">Templat Aktif</p>
-                <p id="consentActiveTemplateName" class="text-base font-serif font-semibold text-espresso mt-1">Borang Persetujuan Rawatan v1</p>
-              </div>
-              <div class="flex flex-wrap gap-2">
-                <button onclick="openTemplateEditorModal()" class="px-3 py-1.5 rounded-xl bg-espresso hover:bg-espresso-dark text-linen text-xs font-semibold transition">
-                  Sunting Templat
-                </button>
-                <button onclick="openConsentSettingsModal()" class="px-3 py-1.5 rounded-xl bg-sand hover:bg-sandBorder text-espresso text-xs font-semibold transition">
-                  Domain &amp; Webhook
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Give a Form to a Customer Panel -->
-          <div class="bg-alabaster p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
-            <div>
-              <h3 class="text-lg font-serif font-semibold text-espresso">Beri Borang kepada Pelanggan</h3>
-              <p class="text-xs text-espresso-muted">Jana pautan tandatangan unik dan terus hantar mesej jemputan melalui WhatsApp.</p>
-            </div>
-
-            <form id="giveConsentForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
-              <div>
-                <label class="block text-xs font-semibold text-espresso mb-1">Nama Pelanggan *</label>
-                <input type="text" id="gcName" list="customerDatalist" oninput="autoFillConsentPhone()" required placeholder="Contoh: Remy" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm outline-none focus:border-terracotta" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-espresso mb-1">No. Telefon WhatsApp *</label>
-                <input type="tel" id="gcPhone" required placeholder="60123456789" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm outline-none focus:border-terracotta" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-espresso mb-1">Templat Borang</label>
-                <select id="gcTemplate" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm outline-none focus:border-terracotta"></select>
-              </div>
-              <div>
-                <button type="submit" class="w-full bg-terracotta hover:bg-terracotta-dark text-alabaster font-semibold py-2.5 px-4 rounded-xl text-sm transition">
-                  Jana Pautan Borang
-                </button>
-              </div>
-            </form>
-
-            <!-- Generated Message Preview -->
-            <div id="generatedConsentBox" class="hidden bg-linen border border-sandBorder rounded-2xl p-4 space-y-3">
-              <div class="flex items-center justify-between text-xs">
-                <span class="font-bold text-espresso">Pautan Sedia Dihantar</span>
-                <span id="gcTokenBadge" class="font-mono text-[11px] px-2 py-0.5 rounded-lg bg-sand text-espresso"></span>
-              </div>
-              <pre id="gcMessagePreview" class="text-xs text-espresso-light whitespace-pre-wrap font-sans bg-alabaster p-3 rounded-xl border border-sandBorder"></pre>
-              <div class="flex flex-wrap gap-2">
-                <a id="gcWaLink" href="#" target="_blank" class="px-4 py-2 rounded-xl bg-sage hover:opacity-90 text-alabaster text-xs font-semibold transition">
-                  Hantar via WhatsApp
-                </a>
-                <button type="button" onclick="copyGeneratedConsentMsg()" class="px-4 py-2 rounded-xl bg-sand hover:bg-sandBorder text-espresso text-xs font-semibold transition">
-                  Salin Mesej
-                </button>
-                <button type="button" id="gcOpenClientBtn" class="px-4 py-2 rounded-xl bg-espresso hover:bg-espresso-dark text-linen text-xs font-semibold transition">
-                  Buka Borang (Mod Pelanggan)
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Consent Records List -->
-          <div class="bg-alabaster p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <h3 class="text-lg font-serif font-semibold text-espresso">Senarai Rekod Persetujuan</h3>
-              <div class="flex flex-wrap gap-2">
-                <select id="filterConsentStatus" onchange="renderConsent()" class="bg-linen border border-sandBorder rounded-xl px-3 py-1.5 text-xs font-medium">
-                  <option value="ALL">Semua Status</option>
-                  <option value="SIGNED">Ditandatangani</option>
-                  <option value="PENDING">Menunggu</option>
-                </select>
-                <input type="text" id="filterConsentSearch" oninput="renderConsent()" placeholder="Cari nama / hash..." class="bg-linen border border-sandBorder rounded-xl px-3 py-1.5 text-xs w-44 outline-none focus:border-terracotta" />
-              </div>
-            </div>
-
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse text-sm">
-                <thead>
-                  <tr class="border-b border-sandBorder text-espresso-muted text-[11px] uppercase bg-linen/70">
-                    <th class="py-3 px-3 rounded-tl-xl">Tarikh / Masa</th>
-                    <th class="py-3 px-3">Pelanggan</th>
-                    <th class="py-3 px-3">Borang</th>
-                    <th class="py-3 px-3">Status</th>
-                    <th class="py-3 px-3">Cap Dokumen</th>
-                    <th class="py-3 px-3 text-center rounded-tr-xl">Tindakan</th>
-                  </tr>
-                </thead>
-                <tbody id="consentTableBody" class="divide-y divide-sandBorder/60"></tbody>
-              </table>
-            </div>
-            <p id="consentEmptyState" class="hidden text-center text-espresso-muted text-sm py-8">Tiada rekod persetujuan ditemui.</p>
+            <div id="lhdnNetProfit" class="text-3xl font-serif font-bold text-alabaster">RM 0.00</div>
           </div>
         </section>
 
@@ -1101,41 +1086,53 @@
   </div>
 
   <!-- ========================================================= -->
-  <!-- MODALS (GOOGLE SHEET SYNC, CONFIRM, RESTOCK, EDIT, PDF)   -->
+  <!-- MODALS (FIREBASE CLOUD SYNC, CONFIRM, RESTOCK, EDIT, PDF) -->
   <!-- ========================================================= -->
 
-  <!-- Google Sheet Instant Sync Modal -->
-  <div id="sheetSyncModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-xs p-4">
+  <!-- Firebase Firestore Real-Time Cloud Sync Modal -->
+  <div id="cloudSyncModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-sm p-4">
     <div class="bg-alabaster rounded-2xl shadow-xl border border-sandBorder max-w-lg w-full p-6 space-y-4 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-sandBorder pb-3">
         <div>
           <h3 class="text-lg font-serif font-semibold text-espresso flex items-center gap-2">
-            <i data-lucide="sheet" class="w-5 h-5 text-sage"></i>
-            Auto-Sync Google Sheet (Instant)
+            <i data-lucide="cloud" class="w-5 h-5 text-terracotta"></i>
+            Firebase Firestore (Real-Time Sync)
           </h3>
-          <p class="text-xs text-espresso-muted">Setiap rekod &amp; suntingan akan terus dihantar ke Google Sheet anda secara automatik.</p>
+          <p class="text-xs text-espresso-muted">Sync automatik antara telefon, laptop &amp; E-Consent pelanggan secara masa nyata.</p>
         </div>
-        <button onclick="closeSheetSyncModal()" class="p-1.5 rounded-lg text-espresso-muted hover:bg-linen"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <button onclick="closeCloudSyncModal()" class="p-1.5 rounded-lg text-espresso-muted hover:bg-linen"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
 
-      <form id="sheetSyncForm" class="space-y-4">
+      <form id="cloudSyncForm" class="space-y-4">
         <div>
-          <label class="block text-xs font-semibold text-espresso mb-1">Web App URL (Google Apps Script)</label>
-          <input type="url" id="ssUrlInput" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3.5 py-2.5 text-xs font-mono text-espresso outline-none focus:border-terracotta" />
-          <p class="text-[11px] text-espresso-muted mt-1">Tampal URL yang diperoleh selepas klik <strong>Deploy &rarr; Web app</strong> dalam Google Sheet anda.</p>
+          <label class="block text-xs font-semibold text-espresso mb-1">Kod Konfigurasi Firebase (firebaseConfig)</label>
+          <textarea id="fbConfigInput" rows="5" placeholder='Tampal blok { apiKey: "...", authDomain: "...", projectId: "...", appId: "..." } daripada Firebase Console...' class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3.5 py-2.5 text-[11px] font-mono text-espresso outline-none focus:border-terracotta"></textarea>
+          <p class="text-[11px] text-espresso-muted mt-1">Boleh tampal terus format JSON atau JavaScript object daripada Firebase Console.</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-espresso mb-1">ID Ruang Kerja (Workspace / App ID)</label>
+          <input type="text" id="fbWorkspaceInput" value="sentuhan-jelira" placeholder="sentuhan-jelira" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3.5 py-2 text-xs font-mono text-espresso outline-none focus:border-terracotta" />
+          <p class="text-[11px] text-espresso-muted mt-1">Gunakan ID yang sama pada telefon dan laptop anda supaya data diselaraskan bersama.</p>
         </div>
 
         <label class="flex items-center gap-2.5 p-3 rounded-xl bg-linen border border-sandBorder cursor-pointer">
-          <input type="checkbox" id="ssAutoSyncCheck" checked class="accent-terracotta w-4 h-4" />
+          <input type="checkbox" id="fbAutoSyncCheck" checked class="accent-terracotta w-4 h-4" />
           <div class="text-xs">
-            <span class="font-semibold text-espresso block">Aktifkan Auto-Sync Segera (Instant Sync)</span>
-            <span class="text-[11px] text-espresso-muted">Hantar perubahan ke Google Sheet setiap kali data ditambah, disunting, atau dipadam.</span>
+            <span class="font-semibold text-espresso block">Aktifkan Real-Time Auto-Sync</span>
+            <span class="text-[11px] text-espresso-muted">Hantar &amp; terima perubahan secara automatik tanpa perlu tekan butang refresh.</span>
           </div>
         </label>
 
-        <div id="ssStatusBox" class="p-3 rounded-xl bg-linen/70 border border-sandBorder text-xs flex items-center justify-between">
-          <span class="text-espresso-muted">Status Terkini:</span>
-          <span id="ssLastSyncText" class="font-semibold text-espresso">Belum diselaraskan</span>
+        <div id="fbStatusBox" class="p-3 rounded-xl bg-linen/70 border border-sandBorder text-xs space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="text-espresso-muted">Status Awan:</span>
+            <span id="fbLastSyncText" class="font-semibold text-espresso">Belum disambungkan</span>
+          </div>
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="text-espresso-muted">Projek / ID Pengguna:</span>
+            <span id="fbProjectUserText" class="font-mono text-espresso-light">-</span>
+          </div>
         </div>
 
         <!-- Perlindungan Anti-Timpa Kosong & Snapshot Kecemasan -->
@@ -1145,7 +1142,7 @@
             <span>Perlindungan Anti-Timpa Kosong Aktif</span>
           </div>
           <p class="text-[11px] text-espresso-light leading-relaxed">
-            Auto-Sync akan menyekat penghantaran jika data pelayar kosong supaya rekod Google Sheet anda tidak hilang secara tidak sengaja.
+            Auto-Sync menyekat penghantaran jika data pelayar kosong supaya rekod awan anda tidak pernah hilang secara tidak sengaja.
           </p>
           <div class="pt-2 border-t border-sage/20 flex items-center justify-between gap-2">
             <div>
@@ -1160,25 +1157,25 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
           <button type="submit" class="px-4 py-2.5 rounded-xl bg-espresso hover:bg-espresso-dark text-linen text-xs font-semibold transition flex items-center justify-center gap-1.5">
-            <i data-lucide="upload-cloud" class="w-4 h-4 text-terracotta-soft"></i>
-            <span>Simpan &amp; Hantar Sekarang</span>
+            <i data-lucide="cloud-upload" class="w-4 h-4 text-terracotta-soft"></i>
+            <span>Simpan &amp; Sambung</span>
           </button>
-          <button type="button" onclick="pullFromGoogleSheet()" class="px-4 py-2.5 rounded-xl bg-sage hover:opacity-90 text-alabaster text-xs font-semibold transition flex items-center justify-center gap-1.5">
-            <i data-lucide="download-cloud" class="w-4 h-4"></i>
-            <span>Tarik Data dari Sheet</span>
+          <button type="button" onclick="pullStateFromFirestore(true)" class="px-4 py-2.5 rounded-xl bg-sage hover:opacity-90 text-alabaster text-xs font-semibold transition flex items-center justify-center gap-1.5">
+            <i data-lucide="cloud-download" class="w-4 h-4"></i>
+            <span>Tarik Data Awan</span>
           </button>
         </div>
 
         <div class="pt-3 border-t border-sandBorder flex items-center justify-between gap-2">
-          <button type="button" onclick="disconnectGoogleSheet()" class="text-xs font-semibold text-clay hover:underline">Putuskan Sambungan</button>
-          <button type="button" onclick="closeSheetSyncModal()" class="px-4 py-1.5 rounded-xl bg-sand hover:bg-sandBorder text-espresso text-xs font-semibold">Tutup</button>
+          <button type="button" onclick="disconnectFirebaseCloud()" class="text-xs font-semibold text-clay hover:underline">Putuskan Sambungan</button>
+          <button type="button" onclick="closeCloudSyncModal()" class="px-4 py-1.5 rounded-xl bg-sand hover:bg-sandBorder text-espresso text-xs font-semibold">Tutup</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- Security & SHA-256 Settings Modal (GitHub Static HTML Ready) -->
-  <div id="securityModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-xs p-4">
+  <div id="securityModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-sm p-4">
     <div class="bg-alabaster rounded-2xl shadow-xl border border-sandBorder max-w-lg w-full p-6 space-y-4 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-sandBorder pb-3">
         <div>
@@ -1250,7 +1247,7 @@
   </div>
 
   <!-- Editable CRM: Add / Edit Client Profile Modal -->
-  <div id="clientModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-xs p-4">
+  <div id="clientModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-sm p-4">
     <div class="bg-alabaster rounded-2xl shadow-xl border border-sandBorder max-w-lg w-full p-6 space-y-4 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-sandBorder pb-3">
         <div>
@@ -1315,7 +1312,7 @@
   </div>
 
   <!-- Editable Sales Transaction Modal -->
-  <div id="saleEditModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-xs p-4">
+  <div id="saleEditModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-sm p-4">
     <div class="bg-alabaster rounded-2xl shadow-xl border border-sandBorder max-w-2xl w-full p-6 space-y-4 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-sandBorder pb-3">
         <div>
@@ -1431,7 +1428,7 @@
   </div>
 
   <!-- Confirmation Dialog Modal -->
-  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-xs p-4">
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-sm p-4">
     <div class="bg-alabaster rounded-2xl shadow-xl border border-sandBorder max-w-md w-full p-6 space-y-4">
       <div class="flex items-start gap-3">
         <div class="p-2.5 rounded-xl bg-clay-soft text-clay shrink-0">
@@ -1450,7 +1447,7 @@
   </div>
 
   <!-- Restock Modal (Weighted Average Cost / Purata Kos Berwajaran) -->
-  <div id="restockModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-xs p-4">
+  <div id="restockModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-sm p-4">
     <div class="bg-alabaster rounded-2xl shadow-xl border border-sandBorder max-w-md w-full p-6 space-y-4 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-sandBorder pb-3">
         <div>
@@ -1512,7 +1509,7 @@
   </div>
 
   <!-- Editable Inventory Item Modal -->
-  <div id="inventoryEditModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-xs p-4">
+  <div id="inventoryEditModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-sm p-4">
     <div class="bg-alabaster rounded-2xl shadow-xl border border-sandBorder max-w-md w-full p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-sandBorder pb-3">
         <div>
@@ -1572,7 +1569,7 @@
   </div>
 
   <!-- Editable Treatment Formula Modal -->
-  <div id="formulaEditModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-xs p-4">
+  <div id="formulaEditModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-sm p-4">
     <div class="bg-alabaster rounded-2xl shadow-xl border border-sandBorder max-w-xl w-full p-6 space-y-4 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-sandBorder pb-3">
         <div>
@@ -1638,7 +1635,7 @@
   </div>
 
   <!-- Template Editor Modal -->
-  <div id="templateEditorModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-xs p-4">
+  <div id="templateEditorModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-sm p-4">
     <div class="bg-alabaster rounded-2xl shadow-xl border border-sandBorder max-w-2xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-sandBorder pb-3">
         <div>
@@ -1677,7 +1674,7 @@
   </div>
 
   <!-- Consent Settings Modal -->
-  <div id="consentSettingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-xs p-4">
+  <div id="consentSettingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-sm p-4">
     <div class="bg-alabaster rounded-2xl shadow-xl border border-sandBorder max-w-md w-full p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-sandBorder pb-3">
         <h3 class="text-lg font-serif font-semibold text-espresso">Tetapan Domain &amp; Webhook</h3>
@@ -1703,7 +1700,7 @@
   </div>
 
   <!-- Official E-Consent PDF View Modal -->
-  <div id="viewConsentPdfModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-xs p-4">
+  <div id="viewConsentPdfModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-sm p-4">
     <div class="bg-alabaster rounded-2xl shadow-xl border border-sandBorder max-w-2xl w-full max-h-[92vh] overflow-y-auto flex flex-col">
       <div class="flex items-center justify-between px-6 py-4 border-b border-sandBorder no-print sticky top-0 bg-alabaster z-10">
         <h3 class="text-sm font-bold text-espresso">Dokumen Persetujuan Rasmi (Sedia Cetak / PDF)</h3>
@@ -1719,20 +1716,40 @@
   </div>
 
   <!-- ========================================================= -->
-  <!-- APPLICATION LOGIC (LOCALSTORAGE + GOOGLE SHEET SYNC)      -->
+  <!-- FIREBASE v11.6.1 SDK MODULE BRIDGE                        -->
+  <!-- ========================================================= -->
+  <script type="module">
+    import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    window.FB_SDK = {
+      initializeApp, getApps, deleteApp,
+      getAuth, signInAnonymously, signInWithCustomToken,
+      getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection, getDocs
+    };
+    window.dispatchEvent(new Event('firebase-sdk-ready'));
+  </script>
+
+  <!-- ========================================================= -->
+  <!-- APPLICATION LOGIC (LOCALSTORAGE + FIREBASE FIRESTORE)     -->
   <!-- ========================================================= -->
   <script>
     const STORAGE_KEY = 'niagatrack_sentuhan_jelira_v2';
-    const SHEET_SYNC_KEY = 'niagatrack_sheet_sync_v1';
+    const FIREBASE_CFG_KEY = 'niagatrack_firebase_cfg_v1';
     const SNAPSHOT_KEY = 'niagatrack_emergency_snapshot_v1';
     const SECURITY_KEY = 'niagatrack_sha256_security_v1';
     // =========================================================
     // TETAPAN GITHUB PAGES STATIC HTML (PILIHAN)
-    // Tampal hash SHA-256 (64 aksara) dari modal Tetapan SHA-256
-    // untuk mengunci paparan Admin secara kekal di GitHub Pages.
-    // Biarkan kosong '' jika tidak mahu kunci statik.
+    // 1. STATIC_GITHUB_PIN_HASH: Tampal hash SHA-256 (64 aksara)
+    //    untuk mengunci paparan Admin di GitHub Pages.
+    // 2. STATIC_FIREBASE_CONFIG: Tampal objek firebaseConfig anda
+    //    supaya telefon pelanggan (?consent=cs_...) terus bersambung
+    //    ke Firestore secara automatik. Biarkan null jika guna modal.
     // =========================================================
-    const STATIC_GITHUB_PIN_HASH = '8506ef9d3ccb38bcaeaf99e71041e6800648eee087c6ce68ca534948ff1cac89';
+    const STATIC_GITHUB_PIN_HASH = '';
+    const STATIC_FIREBASE_CONFIG = null;
+    const STATIC_WORKSPACE_ID = 'sentuhan-jelira';
     const todayStr = new Date().toISOString().split('T')[0];
 
     const DEFAULT_CONSENT_TEMPLATE = {
@@ -1772,13 +1789,24 @@
       consentSettings: { customDomain: '', webhookUrl: '' }
     };
 
-    // Google Sheet Sync Config
-    let sheetConfig = {
-      url: '',
+    // Firebase Firestore Cloud Sync State
+    let fbConfigStore = {
+      firebaseConfig: null,
+      workspaceId: STATIC_WORKSPACE_ID,
       autoSync: true,
       lastSynced: ''
     };
-    let syncTimer = null;
+    let fbApp = null;
+    let fbDb = null;
+    let fbAuth = null;
+    let fbUser = null;
+    let fbAppId = STATIC_WORKSPACE_ID;
+    let fbUnsubCore = null;
+    let fbUnsubConsents = null;
+    let fbSyncTimer = null;
+    let fbIsApplyingRemote = false;
+    let isClientOnlyMode = false;
+    const CLIENT_SESSION_ID = 'sess_' + Math.random().toString(36).slice(2, 10);
 
     let currentCrmFilter = 'ALL';
     let cashflowChartInst = null;
@@ -2049,182 +2077,457 @@
           normalizeLoadedState();
           saveState(true);
           renderAll();
-          closeSheetSyncModal();
+          closeCloudSyncModal();
           showToast('Snapshot kecemasan berjaya dipulihkan!');
         }
       );
     }
 
     // =========================================================
-    // GOOGLE SHEET INSTANT SYNC (2-WAY + ANTI-EMPTY GUARD)
+    // FIREBASE FIRESTORE REAL-TIME SYNC (3 MANDATORY RULES)
     // =========================================================
-    function loadSheetConfig() {
+    function parseFirebaseConfigInput(rawText) {
+      const txt = String(rawText || '').trim();
+      if (!txt) return null;
+      const match = txt.match(/\{[\s\S]*\}/);
+      const body = match ? match[0] : txt;
       try {
-        const raw = localStorage.getItem(SHEET_SYNC_KEY);
+        return JSON.parse(body);
+      } catch (e) {
+        try {
+          const normalized = body
+            .replace(/\/\/.*$/gm, '')
+            .replace(/\/\*[\s\S]*?\*\//g, '')
+            .replace(/'/g, '"')
+            .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+            .replace(/,\s*([}\]])/g, '$1');
+          return JSON.parse(normalized);
+        } catch (e2) {
+          return null;
+        }
+      }
+    }
+
+    function loadFirebaseConfigStore() {
+      try {
+        const raw = localStorage.getItem(FIREBASE_CFG_KEY);
         if (raw) {
-          sheetConfig = { ...sheetConfig, ...JSON.parse(raw) };
+          fbConfigStore = { ...fbConfigStore, ...JSON.parse(raw) };
         }
       } catch (e) {}
-      updateSheetStatusUI('idle');
+
+      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+        try {
+          const envCfg = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+          if (envCfg && envCfg.apiKey) {
+            fbConfigStore.firebaseConfig = envCfg;
+            fbConfigStore.workspaceId = typeof __app_id !== 'undefined' ? __app_id : (fbConfigStore.workspaceId || STATIC_WORKSPACE_ID);
+          }
+        } catch (e) {}
+      } else if (STATIC_FIREBASE_CONFIG && STATIC_FIREBASE_CONFIG.apiKey && !fbConfigStore.firebaseConfig) {
+        fbConfigStore.firebaseConfig = STATIC_FIREBASE_CONFIG;
+        fbConfigStore.workspaceId = STATIC_WORKSPACE_ID;
+      }
+
+      updateCloudStatusUI('idle');
       updateSnapshotUI();
     }
 
-    function saveSheetConfig() {
+    function saveFirebaseConfigStore() {
       try {
-        localStorage.setItem(SHEET_SYNC_KEY, JSON.stringify(sheetConfig));
+        localStorage.setItem(FIREBASE_CFG_KEY, JSON.stringify(fbConfigStore));
       } catch (e) {}
-      updateSheetStatusUI('idle');
     }
 
-    function updateSheetStatusUI(syncState = 'idle') {
-      const sDot = document.getElementById('sidebarSheetDot');
-      const sLabel = document.getElementById('sidebarSheetLabel');
-      const hDot = document.getElementById('headerSheetDot');
-      const hText = document.getElementById('headerSheetText');
-      const lastEl = document.getElementById('ssLastSyncText');
+    function updateCloudStatusUI(syncState = 'idle') {
+      const sDot = document.getElementById('sidebarCloudDot');
+      const sLabel = document.getElementById('sidebarCloudLabel');
+      const hDot = document.getElementById('headerCloudDot');
+      const hText = document.getElementById('headerCloudText');
+      const lastEl = document.getElementById('fbLastSyncText');
+      const projEl = document.getElementById('fbProjectUserText');
 
-      const connected = Boolean(sheetConfig.url && sheetConfig.url.trim());
-      if (!connected) {
+      const connected = Boolean(fbDb && fbUser);
+      const projName = fbConfigStore.firebaseConfig?.projectId || '-';
+      const uidStr = fbUser?.uid || '-';
+      if (projEl) projEl.textContent = connected ? `${projName} (${uidStr.slice(0, 8)}...)` : '-';
+
+      if (!fbConfigStore.firebaseConfig) {
         if (sDot) sDot.className = 'w-2 h-2 rounded-full bg-espresso-muted';
-        if (sLabel) sLabel.textContent = 'Google Sheet: Belum Sambung';
+        if (sLabel) sLabel.textContent = 'Cloud Sync: Belum Sambung';
         if (hDot) hDot.className = 'w-2 h-2 rounded-full bg-espresso-muted';
-        if (hText) hText.textContent = 'Sync Google Sheet';
+        if (hText) hText.textContent = 'Firebase Cloud Sync';
         if (lastEl) lastEl.textContent = 'Belum disambungkan';
         return;
       }
 
       if (syncState === 'syncing') {
         if (sDot) sDot.className = 'w-2 h-2 rounded-full bg-amberSpa animate-pulse';
-        if (sLabel) sLabel.textContent = 'Google Sheet: Menyelaras...';
+        if (sLabel) sLabel.textContent = 'Cloud Sync: Menyelaras...';
         if (hDot) hDot.className = 'w-2 h-2 rounded-full bg-amberSpa animate-pulse';
         if (hText) hText.textContent = 'Menyelaras...';
-        if (lastEl) lastEl.textContent = 'Sedang menghantar data...';
+        if (lastEl) lastEl.textContent = 'Menyelaras dengan Firestore...';
       } else if (syncState === 'error') {
         if (sDot) sDot.className = 'w-2 h-2 rounded-full bg-clay';
-        if (sLabel) sLabel.textContent = 'Google Sheet: Ralat Sync';
+        if (sLabel) sLabel.textContent = 'Cloud Sync: Ralat Sambungan';
         if (hDot) hDot.className = 'w-2 h-2 rounded-full bg-clay';
-        if (hText) hText.textContent = 'Ralat Sheet Sync';
-        if (lastEl) lastEl.textContent = 'Gagal dihubungi (semak URL)';
-      } else {
+        if (hText) hText.textContent = 'Ralat Cloud Sync';
+        if (lastEl) lastEl.textContent = 'Gagal berhubung (semak Config & Rules)';
+      } else if (connected) {
         if (sDot) sDot.className = 'w-2 h-2 rounded-full bg-sage';
-        if (sLabel) sLabel.textContent = 'Google Sheet: Disambung';
+        if (sLabel) sLabel.textContent = 'Cloud Sync: Aktif (Real-Time)';
         if (hDot) hDot.className = 'w-2 h-2 rounded-full bg-sage';
-        if (hText) hText.textContent = 'Sheet Disambung';
-        if (lastEl) lastEl.textContent = sheetConfig.lastSynced ? `Diselaras: ${sheetConfig.lastSynced}` : 'Sedia untuk sync';
+        if (hText) hText.textContent = 'Cloud Aktif';
+        if (lastEl) lastEl.textContent = fbConfigStore.lastSynced ? `Diselaras: ${fbConfigStore.lastSynced}` : 'Disambung (Real-Time)';
+      } else {
+        if (sDot) sDot.className = 'w-2 h-2 rounded-full bg-amberSpa';
+        if (sLabel) sLabel.textContent = 'Cloud Sync: Menyambung...';
+        if (hDot) hDot.className = 'w-2 h-2 rounded-full bg-amberSpa';
+        if (hText) hText.textContent = 'Menyambung...';
+        if (lastEl) lastEl.textContent = 'Menyambung ke Firebase...';
       }
     }
 
-    function openSheetSyncModal() {
-      document.getElementById('ssUrlInput').value = sheetConfig.url || '';
-      document.getElementById('ssAutoSyncCheck').checked = sheetConfig.autoSync !== false;
-      updateSheetStatusUI('idle');
+    function stopFirestoreListeners() {
+      if (typeof fbUnsubCore === 'function') { fbUnsubCore(); fbUnsubCore = null; }
+      if (typeof fbUnsubConsents === 'function') { fbUnsubConsents(); fbUnsubConsents = null; }
+    }
+
+    async function waitForFirebaseSDK(timeoutMs = 5000) {
+      if (window.FB_SDK) return window.FB_SDK;
+      return new Promise((resolve) => {
+        const timer = setTimeout(() => resolve(window.FB_SDK || null), timeoutMs);
+        window.addEventListener('firebase-sdk-ready', () => {
+          clearTimeout(timer);
+          resolve(window.FB_SDK || null);
+        }, { once: true });
+      });
+    }
+
+    async function initFirebaseCloud(showSuccessToast = false) {
+      loadFirebaseConfigStore();
+      const cfg = fbConfigStore.firebaseConfig;
+      if (!cfg || !cfg.apiKey || !cfg.projectId) {
+        updateCloudStatusUI('idle');
+        return false;
+      }
+
+      const sdk = await waitForFirebaseSDK();
+      if (!sdk) {
+        updateCloudStatusUI('error');
+        return false;
+      }
+
+      try {
+        stopFirestoreListeners();
+        updateCloudStatusUI('syncing');
+
+        const existingApps = sdk.getApps();
+        for (const a of existingApps) {
+          await sdk.deleteApp(a);
+        }
+
+        fbApp = sdk.initializeApp(cfg);
+        fbAuth = sdk.getAuth(fbApp);
+        fbDb = sdk.getFirestore(fbApp);
+        fbAppId = (typeof __app_id !== 'undefined' && __app_id)
+          ? __app_id
+          : (fbConfigStore.workspaceId || STATIC_WORKSPACE_ID).replace(/[^a-zA-Z0-9_-]/g, '_');
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await sdk.signInWithCustomToken(fbAuth, __initial_auth_token);
+          fbUser = cred.user;
+        } else {
+          const cred = await sdk.signInAnonymously(fbAuth);
+          fbUser = cred.user;
+        }
+
+        if (!fbUser) throw new Error('Pengesahan Firebase gagal.');
+
+        updateCloudStatusUI('idle');
+        // Jangan pasang listener admin jika dibuka oleh pelanggan melalui ?consent=...
+        if (!isClientOnlyMode) {
+          attachFirestoreListeners();
+        }
+
+        if (showSuccessToast) showToast('Berjaya disambungkan ke Firebase Firestore (Real-Time)!');
+        return true;
+      } catch (err) {
+        console.error('Firebase init error:', err);
+        fbDb = null;
+        fbUser = null;
+        updateCloudStatusUI('error');
+        if (showSuccessToast) showToast('Gagal menyambung Firebase. Semak Config & Anonymous Auth.', 'error');
+        return false;
+      }
+    }
+
+    function attachFirestoreListeners() {
+      const sdk = window.FB_SDK;
+      if (!sdk || !fbDb || !fbUser) return;
+      stopFirestoreListeners();
+
+      const coreDocRef = sdk.doc(fbDb, 'artifacts', fbAppId, 'public', 'data', 'niagatrack_modules', 'core');
+      const consentsColRef = sdk.collection(fbDb, 'artifacts', fbAppId, 'public', 'data', 'consent_records');
+
+      fbUnsubCore = sdk.onSnapshot(
+        coreDocRef,
+        (snap) => {
+          if (!snap.exists()) return;
+          const remote = snap.data();
+          if (!remote || remote.updatedBySession === CLIENT_SESSION_ID) return;
+
+          fbIsApplyingRemote = true;
+          try {
+            if (Array.isArray(remote.clients)) state.clients = remote.clients;
+            if (Array.isArray(remote.sales)) state.sales = remote.sales;
+            if (Array.isArray(remote.expenses)) state.expenses = remote.expenses;
+            if (Array.isArray(remote.inventory)) state.inventory = remote.inventory;
+            if (Array.isArray(remote.stockLogs)) state.stockLogs = remote.stockLogs;
+            if (Array.isArray(remote.formulas)) state.formulas = remote.formulas;
+            if (remote.consentTemplate) state.consentTemplate = remote.consentTemplate;
+            if (remote.consentSettings) state.consentSettings = remote.consentSettings;
+            normalizeLoadedState();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            fbConfigStore.lastSynced = new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            saveFirebaseConfigStore();
+            updateCloudStatusUI('idle');
+            renderAll();
+          } finally {
+            fbIsApplyingRemote = false;
+          }
+        },
+        (err) => {
+          console.error('Firestore core listener error:', err);
+          updateCloudStatusUI('error');
+        }
+      );
+
+      fbUnsubConsents = sdk.onSnapshot(
+        consentsColRef,
+        (querySnap) => {
+          const remoteList = [];
+          querySnap.forEach((docSnap) => {
+            const d = docSnap.data();
+            if (d && d.token) remoteList.push(d);
+          });
+          remoteList.sort((a, b) => String(b.signedAt || b.createdAt || '').localeCompare(String(a.signedAt || a.createdAt || '')));
+
+          if (!remoteList.length && state.consentRecords.length) return;
+          fbIsApplyingRemote = true;
+          try {
+            state.consentRecords = remoteList;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            renderConsent();
+            renderCRM();
+          } finally {
+            fbIsApplyingRemote = false;
+          }
+        },
+        (err) => {
+          console.error('Firestore consents listener error:', err);
+          updateCloudStatusUI('error');
+        }
+      );
+    }
+
+    function scheduleCloudSync() {
+      if (fbIsApplyingRemote || isClientOnlyMode) return;
+      if (!fbDb || !fbUser || !fbConfigStore.autoSync) return;
+      if (isStateEmpty(state)) return;
+      clearTimeout(fbSyncTimer);
+      fbSyncTimer = setTimeout(() => {
+        pushStateToFirestore(false);
+      }, 650);
+    }
+
+    async function pushStateToFirestore(notifyUser = false) {
+      const sdk = window.FB_SDK;
+      if (!sdk || !fbDb || !fbUser) {
+        if (notifyUser) showToast('Firebase belum disambungkan.', 'warning');
+        return;
+      }
+      if (isStateEmpty(state)) {
+        if (!notifyUser) return;
+        openConfirmModal(
+          'Amaran: Data Pelayar Kosong!',
+          'Anda cuba menghantar data KOSONG ke Firebase Firestore. Ini akan memadam rekod awan anda. Teruskan?',
+          () => executeFirestorePush(true)
+        );
+        return;
+      }
+      await executeFirestorePush(notifyUser);
+    }
+
+    async function executeFirestorePush(notifyUser = false) {
+      const sdk = window.FB_SDK;
+      if (!sdk || !fbDb || !fbUser) return;
+      updateCloudStatusUI('syncing');
+
+      try {
+        const coreDocRef = sdk.doc(fbDb, 'artifacts', fbAppId, 'public', 'data', 'niagatrack_modules', 'core');
+        await sdk.setDoc(coreDocRef, {
+          clients: state.clients,
+          sales: state.sales,
+          expenses: state.expenses,
+          inventory: state.inventory,
+          stockLogs: state.stockLogs,
+          formulas: state.formulas,
+          consentTemplate: state.consentTemplate,
+          consentSettings: state.consentSettings,
+          updatedAt: new Date().toISOString(),
+          updatedBySession: CLIENT_SESSION_ID
+        });
+
+        for (const rec of (state.consentRecords || [])) {
+          if (rec && rec.token) {
+            const cRef = sdk.doc(fbDb, 'artifacts', fbAppId, 'public', 'data', 'consent_records', rec.token);
+            await sdk.setDoc(cRef, rec);
+          }
+        }
+
+        fbConfigStore.lastSynced = new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        saveFirebaseConfigStore();
+        updateCloudStatusUI('idle');
+        if (notifyUser) showToast('Semua data berjaya diselaras ke Firebase Firestore!');
+      } catch (err) {
+        console.error('Firestore push error:', err);
+        updateCloudStatusUI('error');
+        if (notifyUser) showToast('Gagal menghantar data ke Firestore. Semak Firestore Rules.', 'error');
+      }
+    }
+
+    async function pullStateFromFirestore(notifyUser = false) {
+      const sdk = window.FB_SDK;
+      if (!sdk || !fbDb || !fbUser) {
+        const ok = await initFirebaseCloud(false);
+        if (!ok) {
+          if (notifyUser) showToast('Sila masukkan Firebase Config dan klik Simpan & Sambung dahulu.', 'warning');
+          return;
+        }
+      }
+      updateCloudStatusUI('syncing');
+      try {
+        const coreDocRef = sdk.doc(fbDb, 'artifacts', fbAppId, 'public', 'data', 'niagatrack_modules', 'core');
+        const consentsColRef = sdk.collection(fbDb, 'artifacts', fbAppId, 'public', 'data', 'consent_records');
+        const [coreSnap, consentSnap] = await Promise.all([sdk.getDoc(coreDocRef), sdk.getDocs(consentsColRef)]);
+
+        const hasCore = coreSnap.exists();
+        const remoteConsents = [];
+        consentSnap.forEach(d => { if (d.data()?.token) remoteConsents.push(d.data()); });
+        remoteConsents.sort((a, b) => String(b.signedAt || b.createdAt || '').localeCompare(String(a.signedAt || a.createdAt || '')));
+
+        if (!hasCore && !remoteConsents.length) {
+          updateCloudStatusUI('idle');
+          if (notifyUser) showToast('Firestore masih kosong. Klik "Simpan & Sambung" untuk memuat naik data semasa.', 'warning');
+          return;
+        }
+
+        saveEmergencySnapshot(state);
+        if (hasCore) {
+          const remote = coreSnap.data();
+          state = {
+            ...state,
+            clients: remote.clients || [],
+            sales: remote.sales || [],
+            expenses: remote.expenses || [],
+            inventory: remote.inventory || [],
+            stockLogs: remote.stockLogs || [],
+            formulas: remote.formulas || [],
+            consentTemplate: remote.consentTemplate || state.consentTemplate,
+            consentSettings: remote.consentSettings || state.consentSettings
+          };
+        }
+        if (remoteConsents.length) state.consentRecords = remoteConsents;
+
+        normalizeLoadedState();
+        saveState(true);
+        fbConfigStore.lastSynced = new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        saveFirebaseConfigStore();
+        updateCloudStatusUI('idle');
+        renderAll();
+        closeCloudSyncModal();
+        if (notifyUser) showToast('Data berjaya ditarik daripada Firebase Firestore!');
+      } catch (err) {
+        console.error('Firestore pull error:', err);
+        updateCloudStatusUI('error');
+        if (notifyUser) showToast('Gagal menarik data daripada Firestore.', 'error');
+      }
+    }
+
+    async function saveConsentRecordToFirestore(rec) {
+      const sdk = window.FB_SDK;
+      if (!sdk || !fbDb || !fbUser || !rec || !rec.token) return false;
+      try {
+        const cRef = sdk.doc(fbDb, 'artifacts', fbAppId, 'public', 'data', 'consent_records', rec.token);
+        await sdk.setDoc(cRef, rec);
+        return true;
+      } catch (err) {
+        console.error('Save consent to Firestore failed:', err);
+        return false;
+      }
+    }
+
+    async function fetchConsentRecordFromFirestore(token) {
+      const sdk = window.FB_SDK;
+      if (!sdk || !fbDb || !fbUser || !token) return null;
+      try {
+        const cRef = sdk.doc(fbDb, 'artifacts', fbAppId, 'public', 'data', 'consent_records', token);
+        const snap = await sdk.getDoc(cRef);
+        return snap.exists() ? snap.data() : null;
+      } catch (err) {
+        console.error('Fetch consent from Firestore failed:', err);
+        return null;
+      }
+    }
+
+    function openCloudSyncModal() {
+      document.getElementById('fbConfigInput').value = fbConfigStore.firebaseConfig
+        ? JSON.stringify(fbConfigStore.firebaseConfig, null, 2)
+        : '';
+      document.getElementById('fbWorkspaceInput').value = fbConfigStore.workspaceId || STATIC_WORKSPACE_ID;
+      document.getElementById('fbAutoSyncCheck').checked = fbConfigStore.autoSync !== false;
+      updateCloudStatusUI('idle');
       updateSnapshotUI();
-      const modal = document.getElementById('sheetSyncModal');
+      const modal = document.getElementById('cloudSyncModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
       lucide.createIcons();
     }
 
-    function closeSheetSyncModal() {
-      const modal = document.getElementById('sheetSyncModal');
+    function closeCloudSyncModal() {
+      const modal = document.getElementById('cloudSyncModal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
     }
 
-    function scheduleSheetSync() {
-      if (!sheetConfig.url || !sheetConfig.autoSync) return;
-      if (isStateEmpty(state)) return; // Perlindungan Anti-Timpa Kosong
-      clearTimeout(syncTimer);
-      syncTimer = setTimeout(() => {
-        pushToGoogleSheet(false);
-      }, 900);
+    function disconnectFirebaseCloud() {
+      stopFirestoreListeners();
+      fbDb = null;
+      fbUser = null;
+      fbConfigStore = { firebaseConfig: null, workspaceId: STATIC_WORKSPACE_ID, autoSync: true, lastSynced: '' };
+      localStorage.removeItem(FIREBASE_CFG_KEY);
+      document.getElementById('fbConfigInput').value = '';
+      updateCloudStatusUI('idle');
+      showToast('Sambungan Firebase Firestore diputuskan.');
     }
 
-    async function pushToGoogleSheet(forceManual = false) {
-      const url = (sheetConfig.url || '').trim();
-      if (!url) {
-        if (forceManual) showToast('Sila masukkan Web App URL Google Apps Script dahulu.', 'warning');
-        return;
-      }
-      if (isStateEmpty(state)) {
-        if (!forceManual) return;
-        openConfirmModal(
-          'Amaran: Data Pelayar Kosong!',
-          'Anda cuba menghantar data KOSONG ke Google Sheet. Ini akan memadam rekod di dalam Google Sheet anda. Teruskan?',
-          () => executeSheetPush(url, true)
-        );
-        return;
-      }
-      await executeSheetPush(url, forceManual);
-    }
-
-    async function executeSheetPush(url, notifyUser = false) {
-      updateSheetStatusUI('syncing');
-      try {
-        await fetch(url, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'sync_all', data: state })
-        });
-        sheetConfig.lastSynced = new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        saveSheetConfig();
-        updateSheetStatusUI('idle');
-        if (notifyUser) showToast('Data berjaya dihantar ke Google Sheet!');
-      } catch (err) {
-        updateSheetStatusUI('error');
-        if (notifyUser) showToast('Gagal menghantar data ke Google Sheet.', 'error');
-      }
-    }
-
-    async function pullFromGoogleSheet() {
-      const inputUrl = document.getElementById('ssUrlInput').value.trim();
-      const url = inputUrl || (sheetConfig.url || '').trim();
-      if (!url) return showToast('Sila tampal Web App URL Google Sheet dahulu.', 'warning');
-
-      sheetConfig.url = url;
-      sheetConfig.autoSync = document.getElementById('ssAutoSyncCheck').checked;
-      saveSheetConfig();
-      updateSheetStatusUI('syncing');
-
-      try {
-        const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}action=pull`, { method: 'GET' });
-        const json = await res.json();
-        if (json && json.status === 'ok' && json.data) {
-          saveEmergencySnapshot(state);
-          state = { ...state, ...json.data };
-          normalizeLoadedState();
-          saveState(true);
-          sheetConfig.lastSynced = new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-          saveSheetConfig();
-          renderAll();
-          closeSheetSyncModal();
-          showToast('Data berjaya ditarik daripada Google Sheet!');
-        } else {
-          updateSheetStatusUI('idle');
-          showToast('Google Sheet masih kosong atau tiada data backup ditemui.', 'warning');
-        }
-      } catch (err) {
-        updateSheetStatusUI('error');
-        showToast('Gagal menarik data. Pastikan Web App ditetapkan kepada "Anyone".', 'error');
-      }
-    }
-
-    function disconnectGoogleSheet() {
-      sheetConfig = { url: '', autoSync: true, lastSynced: '' };
-      saveSheetConfig();
-      document.getElementById('ssUrlInput').value = '';
-      showToast('Sambungan Google Sheet diputuskan.');
-    }
-
-    document.getElementById('sheetSyncForm').addEventListener('submit', async (e) => {
+    document.getElementById('cloudSyncForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const url = document.getElementById('ssUrlInput').value.trim();
-      if (!url) return showToast('Sila masukkan Web App URL Google Apps Script.', 'warning');
-      sheetConfig.url = url;
-      sheetConfig.autoSync = document.getElementById('ssAutoSyncCheck').checked;
-      saveSheetConfig();
-      await pushToGoogleSheet(true);
+      const rawCfg = document.getElementById('fbConfigInput').value.trim();
+      const parsedCfg = parseFirebaseConfigInput(rawCfg);
+      if (!parsedCfg || !parsedCfg.apiKey || !parsedCfg.projectId) {
+        return showToast('Format firebaseConfig tidak sah. Pastikan mengandungi apiKey dan projectId.', 'error');
+      }
+      fbConfigStore.firebaseConfig = parsedCfg;
+      fbConfigStore.workspaceId = (document.getElementById('fbWorkspaceInput').value.trim() || STATIC_WORKSPACE_ID);
+      fbConfigStore.autoSync = document.getElementById('fbAutoSyncCheck').checked;
+      saveFirebaseConfigStore();
+
+      const ok = await initFirebaseCloud(true);
+      if (ok && !isStateEmpty(state)) {
+        await pushStateToFirestore(true);
+      }
     });
 
     // =========================================================
@@ -2422,18 +2725,18 @@
       normalizeLoadedState();
     }
 
-    function saveState(skipSheetSync = false) {
+    function saveState(skipCloudSync = false) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        if (!isStateEmpty(state)) saveEmergencySnapshot(state);
+        if (!isStateEmpty(state) && !isClientOnlyMode) saveEmergencySnapshot(state);
       } catch (e) {}
-      if (!skipSheetSync) scheduleSheetSync();
+      if (!skipCloudSync && !isClientOnlyMode) scheduleCloudSync();
     }
 
     function confirmClearAllData() {
       openConfirmModal(
         'Reset Semua Data?',
-        'Semua rekod jualan, perbelanjaan, inventori, formula, CRM, dan E-Consent dalam pelayar ini akan dipadam. Salinan Snapshot Kecemasan akan disimpan dan data Google Sheet TIDAK akan ditimpa secara automatik.',
+        'Semua rekod jualan, perbelanjaan, inventori, formula, CRM, dan E-Consent dalam pelayar ini akan dipadam. Salinan Snapshot Kecemasan akan disimpan dan data awan Firebase TIDAK akan ditimpa secara automatik.',
         () => {
           saveEmergencySnapshot(state);
           state = {
@@ -2486,7 +2789,6 @@
 
       document.getElementById('pageTitle').textContent = TAB_TITLES[tab] || 'NiagaTrack SaaS';
 
-      // Close mobile sidebar if open
       const sb = document.getElementById('sidebar');
       const ov = document.getElementById('sidebarOverlay');
       if (window.innerWidth < 1024 && !sb.classList.contains('-translate-x-full')) {
@@ -2666,7 +2968,7 @@
 
     function renderCashflowChart() {
       const ctx = document.getElementById('cashflowChart');
-      if (!ctx) return;
+      if (!ctx || typeof Chart === 'undefined') return;
 
       const months = [];
       const now = new Date();
@@ -2710,7 +3012,7 @@
 
     function renderServiceTypeChart(incallList, hcList) {
       const ctx = document.getElementById('serviceTypeChart');
-      if (!ctx) return;
+      if (!ctx || typeof Chart === 'undefined') return;
       const incallRM = incallList.reduce((sum, s) => sum + Number(s.amount || 0), 0);
       const hcRM = hcList.reduce((sum, s) => sum + Number(s.amount || 0), 0);
 
@@ -3162,19 +3464,15 @@
       const allNewFormulas = [...(newFormula ? [newFormula] : []), ...newAddons];
 
       if (oldSkipStock && newSkipStock) {
-        // Kekal tanpa tolak stok: jangan ubah baki inventori atau log stok
         sale.deducted = [];
       } else if (!oldSkipStock && newSkipStock) {
-        // Ditukar kepada Tanpa Tolak Stok: pulangkan stok yang pernah ditolak
         if (sale.deducted && sale.deducted.length) {
           restockDeductedItems(sale.deducted, newDate, `Pulang Stok (Tukar Tanpa Tolak ${sale.receiptNo})`);
         }
         sale.deducted = [];
       } else if (oldSkipStock && !newSkipStock) {
-        // Ditukar kepada Tolak Stok: tolak stok mengikut formula/add-on semasa
         sale.deducted = deductInventoryForFormulas(allNewFormulas, newDate, `Sunting ${sale.receiptNo}`);
       } else if (formulaChanged) {
-        // Transaksi biasa dengan perubahan formula/add-on
         if (sale.deducted && sale.deducted.length) {
           restockDeductedItems(sale.deducted, newDate, `Pulang Stok (Sunting ${sale.receiptNo})`);
         }
@@ -3683,12 +3981,14 @@
 
     function addFormulaIngredientRow(itemId = '', qty = '') {
       const container = document.getElementById('formulaIngredientsContainer');
+      if (!container) return;
       container.insertAdjacentHTML('beforeend', buildIngredientRowHTML(itemId, qty, ''));
       lucide.createIcons();
     }
 
     function addEditFormulaIngredientRow(itemId = '', qty = '') {
       const container = document.getElementById('feIngredientsContainer');
+      if (!container) return;
       container.insertAdjacentHTML('beforeend', buildIngredientRowHTML(itemId, qty, 'onchange="updateEditFormulaLiveSummary()" oninput="updateEditFormulaLiveSummary()"'));
       lucide.createIcons();
       updateEditFormulaLiveSummary();
@@ -4431,6 +4731,7 @@
       state.consentRecords.unshift(rec);
       syncClientFromRecord(name, phone, '', false);
       saveState();
+      if (fbDb && fbUser) saveConsentRecordToFirestore(rec);
 
       const signUrl = buildConsentSignUrl(token);
       lastGeneratedConsentMsg = buildConsentInviteMsg(name, tpl.name, signUrl);
@@ -4592,7 +4893,7 @@
       sigCanvas.width = Math.max(300, rect.width) * ratio;
       sigCanvas.height = Math.max(160, rect.height) * ratio;
       sigCtx = sigCanvas.getContext('2d');
-      sigCtx.scale(ratio, ratio);
+      sigCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
       sigCtx.strokeStyle = '#3B2F2F';
       sigCtx.lineWidth = 2.4;
       sigCtx.lineCap = 'round';
@@ -4632,12 +4933,20 @@
 
     function clearSignaturePad() {
       if (!sigCanvas || !sigCtx) return;
-      sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+      const ratio = window.devicePixelRatio || 1;
+      sigCtx.clearRect(0, 0, sigCanvas.width / ratio, sigCanvas.height / ratio);
       hasSigned = false;
     }
 
-    function openClientSigningMode(token, fromAdmin = false) {
+    async function openClientSigningMode(token, fromAdmin = false) {
       let rec = state.consentRecords.find(r => r.token === token);
+      if (!rec && fbDb && fbUser) {
+        const remoteRec = await fetchConsentRecordFromFirestore(token);
+        if (remoteRec) {
+          rec = remoteRec;
+          state.consentRecords.unshift(remoteRec);
+        }
+      }
       const tpl = rec?.templateSnapshot || state.consentTemplate || DEFAULT_CONSENT_TEMPLATE;
 
       document.getElementById('adminAppLayout').classList.add('hidden');
@@ -4681,6 +4990,7 @@
     }
 
     function exitClientMode() {
+      isClientOnlyMode = false;
       document.getElementById('clientSigningView').classList.add('hidden');
       document.getElementById('adminAppLayout').classList.remove('hidden');
       renderAll();
@@ -4734,7 +5044,8 @@
       rec.status = 'SIGNED';
 
       syncClientFromRecord(name, phone, '', true);
-      saveState();
+      saveState(isClientOnlyMode);
+      await saveConsentRecordToFirestore(rec);
 
       const confirmMsg = buildConsentConfirmMsg(name, tsDisplay, rec.templateName || tpl.name);
       const waConfirmUrl = `https://wa.me/${phone}?text=${encodeURIComponent(confirmMsg)}`;
@@ -4745,7 +5056,6 @@
       document.getElementById('clientFormCard').classList.add('hidden');
       document.getElementById('clientSuccessCard').classList.remove('hidden');
 
-      // Optional Webhook Trigger
       const webhookUrl = (state.consentSettings?.webhookUrl || '').trim();
       const whEl = document.getElementById('cfWebhookStatus');
       if (webhookUrl) {
@@ -4880,20 +5190,26 @@
     // =========================================================
     // APP INITIALIZATION
     // =========================================================
-    window.onload = function () {
+    window.onload = async function () {
       document.getElementById('sDate').value = todayStr;
       document.getElementById('eDate').value = todayStr;
 
-      loadState();
-      loadSheetConfig();
-      addFormulaIngredientRow();
-      renderAll();
-
-      // Auto-open Client Signing Mode if ?consent=cs_... is in URL
       const params = new URLSearchParams(window.location.search);
       const consentToken = params.get('consent');
       if (consentToken) {
-        openClientSigningMode(consentToken, false);
+        isClientOnlyMode = true;
+      }
+
+      loadState();
+      addFormulaIngredientRow();
+      renderAll();
+
+      // Mulakan sambungan Firebase Firestore jika sudah dikonfigurasi
+      await initFirebaseCloud(false);
+
+      // Auto-open Client Signing Mode if ?consent=cs_... is in URL
+      if (consentToken) {
+        await openClientSigningMode(consentToken, false);
       } else {
         initSecurityLock();
       }
