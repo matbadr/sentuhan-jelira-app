@@ -1,0 +1,6 @@
+index.backup.html
+
+*.backup.html
+*.bak
+
+backup/
