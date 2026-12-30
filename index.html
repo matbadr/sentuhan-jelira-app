@@ -1,533 +1,4 @@
-<!DOCTYPE html>
-<html lang="ms">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NiagaTrack SaaS — Sentuhan Jelira Edition</title>
-
-  <!-- Google Fonts: Playfair Display (Serif) & Plus Jakarta Sans (Sans-Serif) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-
-  <!-- Tailwind CSS (Tema Sand & Espresso) -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            linen: '#F7F3EE',
-            alabaster: '#FFFDF9',
-            sand: '#E8DFD5',
-            sandBorder: '#E6DDD3',
-            espresso: {
-              DEFAULT: '#3B2F2F',
-              dark: '#2C2222',
-              light: '#5A4A4A',
-              muted: '#8C7A6B'
-            },
-            terracotta: {
-              DEFAULT: '#B86B4B',
-              dark: '#9E583B',
-              soft: '#F4E5DD'
-            },
-            sage: {
-              DEFAULT: '#6B7B65',
-              soft: '#EBF0E9'
-            },
-            amberSpa: {
-              DEFAULT: '#C88A3B',
-              soft: '#FBF1E3'
-            },
-            clay: {
-              DEFAULT: '#A8443A',
-              soft: '#F8E6E4'
-            }
-          },
-          fontFamily: {
-            serif: ['"Playfair Display"', 'Georgia', 'serif'],
-            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif']
-          }
-        }
-      }
-    };
-  </script>
-
-  <!-- Pustaka Luaran: Chart.js, Lucide Icons, Argon2id (hash-wasm), & QRCode.js -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="https://cdn.jsdelivr.net/npm/hash-wasm@4.11.0/dist/argon2.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-
-  <style>
-    body {
-      background-color: #F7F3EE;
-      color: #3B2F2F;
-      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-    }
-    h1, h2, h3, .font-serif-spa {
-      font-family: 'Playfair Display', Georgia, serif;
-    }
-    .nav-item.active {
-      background-color: #B86B4B;
-      color: #FFFDF9;
-      box-shadow: 0 4px 12px rgba(184, 107, 75, 0.25);
-    }
-    .crm-tab.active {
-      background-color: #3B2F2F;
-      color: #F7F3EE;
-      border-color: #3B2F2F;
-    }
-    /* Custom subtle scrollbar */
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #F7F3EE; }
-    ::-webkit-scrollbar-thumb { background: #D5C8BC; border-radius: 999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #8C7A6B; }
-
-    /* Print styles for Official E-Consent PDF */
-    @media print {
-      body * { visibility: hidden; }
-      #printConsentArea, #printConsentArea * { visibility: visible; }
-      #printConsentArea {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
-        padding: 16px;
-        margin: 0;
-        background: #FFFDF9 !important;
-        box-shadow: none !important;
-        border: none !important;
-      }
-      .no-print { display: none !important; }
-    }
-  </style>
-</head>
-<body class="bg-linen text-espresso antialiased overflow-x-hidden">
-
-  <!-- Mobile Sidebar Overlay -->
-  <div id="sidebarOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-espresso-dark/60 z-30 hidden lg:hidden backdrop-blur-sm transition-opacity"></div>
-
-  <!-- Toast Notification Container -->
-  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
-
-  <!-- Global Customer Autocomplete Datalist -->
-  <datalist id="customerDatalist"></datalist>
-
-  <!-- ========================================================= -->
-  <!-- ADMIN LOCK SCREEN OVERLAY (ARGON2ID / SHA-256 GUARD)      -->
-  <!-- ========================================================= -->
-  <div id="adminLockOverlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso/95 backdrop-blur-md p-4">
-    <div class="bg-alabaster rounded-3xl shadow-2xl border border-sandBorder max-w-sm w-full p-7 sm:p-8 space-y-5 text-center">
-      <div class="w-14 h-14 rounded-2xl bg-terracotta-soft text-terracotta flex items-center justify-center mx-auto">
-        <i data-lucide="shield-check" class="w-7 h-7"></i>
-      </div>
-      <div>
-        <p class="text-[10px] font-bold uppercase tracking-[0.22em] text-terracotta">NiagaTrack SaaS &bull; Argon2id</p>
-        <h2 class="text-2xl font-serif font-semibold text-espresso mt-1">Kunci Akses Admin</h2>
-        <p class="text-xs text-espresso-muted mt-1">Masukkan PIN atau kata laluan untuk membuka paparan pengurusan Sentuhan Jelira.</p>
-      </div>
-      <form id="adminUnlockForm" class="space-y-3.5 text-left">
-        <div>
-          <label class="block text-xs font-semibold text-espresso mb-1">PIN / Kata Laluan</label>
-          <input type="password" id="unlockPinInput" required autocomplete="current-password" placeholder="Masukkan PIN..." class="w-full bg-linen/60 border border-sandBorder rounded-xl px-4 py-2.5 text-sm text-espresso outline-none focus:border-terracotta" />
-          <p id="unlockErrorMsg" class="hidden text-[11px] font-semibold text-clay mt-1.5"></p>
-        </div>
-        <button type="submit" id="unlockSubmitBtn" class="w-full bg-espresso hover:bg-espresso-dark text-linen font-semibold py-3 rounded-xl text-sm transition shadow-sm">
-          Buka Kunci
-        </button>
-      </form>
-      <p class="text-[10px] text-espresso-muted leading-relaxed">
-        Disahkan secara tempatan menggunakan hash kriptografi <strong>Argon2id (hash-wasm)</strong> &amp; sokongan <strong>SHA-256</strong> (Sedia untuk GitHub Pages Static HTML).
-      </p>
-    </div>
-  </div>
-
-  <!-- ========================================================= -->
-  <!-- PUBLIC CLIENT SIGNING VIEW (MOD PELANGGAN - SPA LUXURY)   -->
-  <!-- ========================================================= -->
-  <div id="clientSigningView" class="hidden min-h-screen bg-linen py-8 px-4 sm:px-6">
-    <div class="max-w-2xl mx-auto space-y-5">
-      <!-- Admin Return Bar -->
-      <div id="clientAdminBar" class="hidden flex items-center justify-between bg-espresso text-linen px-4 py-2.5 rounded-2xl text-xs shadow-sm">
-        <span class="flex items-center gap-2 font-medium">
-          <i data-lucide="smartphone" class="w-4 h-4 text-terracotta"></i>
-          Pratonton Mod Pelanggan (E-Consent)
-        </span>
-        <button onclick="exitClientMode()" class="px-3.5 py-1.5 rounded-xl bg-espresso-light hover:bg-terracotta text-linen font-semibold transition">
-          Kembali ke Admin
-        </button>
-      </div>
-
-      <!-- Main Consent Card -->
-      <div id="clientFormCard" class="bg-alabaster rounded-3xl shadow-sm border border-sandBorder overflow-hidden">
-        <!-- Header -->
-        <div class="bg-espresso text-linen p-7 sm:p-9 text-center border-b-4 border-terracotta">
-          <p class="text-[11px] font-sans font-bold uppercase tracking-[0.25em] text-terracotta-soft/90">Sentuhan Jelira &bull; Badr</p>
-          <h1 id="cfTitle" class="text-2xl sm:text-3xl font-serif font-semibold mt-2 text-alabaster">Borang Persetujuan Rawatan v1</h1>
-          <p id="cfIntro" class="text-xs sm:text-sm text-sand mt-3 leading-relaxed max-w-xl mx-auto font-sans"></p>
-        </div>
-
-        <form id="clientConsentForm" class="p-6 sm:p-9 space-y-7">
-          <input type="hidden" id="cfToken" />
-
-          <!-- MAKLUMAT PELANGGAN -->
-          <div class="space-y-3.5">
-            <h2 class="text-xs font-sans font-bold uppercase tracking-[0.15em] text-terracotta border-b border-sandBorder pb-2">
-              Maklumat Pelanggan / Client
-            </h2>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-semibold text-espresso mb-1.5">Nama Penuh / Full Name *</label>
-                <input type="text" id="cfName" required class="w-full bg-linen/50 border border-sandBorder rounded-xl px-4 py-2.5 text-sm text-espresso focus:ring-2 focus:ring-terracotta/40 focus:border-terracotta outline-none transition" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-espresso mb-1.5">No. Telefon / Phone (601...) *</label>
-                <input type="tel" id="cfPhone" required placeholder="60123456789" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-4 py-2.5 text-sm text-espresso focus:ring-2 focus:ring-terracotta/40 focus:border-terracotta outline-none transition" />
-              </div>
-            </div>
-          </div>
-
-          <!-- SEJARAH KESIHATAN -->
-          <div class="space-y-3.5">
-            <h2 class="text-xs font-sans font-bold uppercase tracking-[0.15em] text-terracotta border-b border-sandBorder pb-2">
-              Sejarah Kesihatan / Health History
-            </h2>
-            <div id="cfQuestionsContainer" class="space-y-2.5"></div>
-            <div class="pt-2">
-              <label class="block text-xs font-semibold text-espresso mb-1.5">
-                Lain-lain keadaan kesihatan (sila nyatakan) / Other health conditions (please specify)
-              </label>
-              <textarea id="cfOtherHealth" rows="2" placeholder="Tiada / Nyatakan jika ada..." class="w-full bg-linen/50 border border-sandBorder rounded-xl px-4 py-2.5 text-sm text-espresso focus:ring-2 focus:ring-terracotta/40 focus:border-terracotta outline-none transition"></textarea>
-            </div>
-          </div>
-
-          <!-- RISIKO & PERSETUJUAN -->
-          <div class="space-y-2.5">
-            <h2 class="text-xs font-sans font-bold uppercase tracking-[0.15em] text-terracotta border-b border-sandBorder pb-2">
-              Risiko &amp; Persetujuan / Risks &amp; Consent
-            </h2>
-            <p id="cfRisksText" class="text-xs sm:text-sm text-espresso-light bg-linen p-4 rounded-2xl border border-sandBorder leading-relaxed"></p>
-          </div>
-
-          <!-- PENGESAHAN -->
-          <div class="space-y-3">
-            <h2 class="text-xs font-sans font-bold uppercase tracking-[0.15em] text-terracotta border-b border-sandBorder pb-2">
-              Pengesahan / Acknowledgements
-            </h2>
-            <div id="cfAcksContainer" class="space-y-2.5"></div>
-          </div>
-
-          <!-- TANDATANGAN -->
-          <div class="space-y-2.5">
-            <div class="flex items-center justify-between border-b border-sandBorder pb-2">
-              <h2 class="text-xs font-sans font-bold uppercase tracking-[0.15em] text-terracotta">Tandatangan / Signature *</h2>
-              <button type="button" onclick="clearSignaturePad()" class="text-xs font-semibold text-clay hover:underline flex items-center gap-1">
-                <i data-lucide="eraser" class="w-3.5 h-3.5"></i> Padam Tandatangan
-              </button>
-            </div>
-            <div class="border-2 border-dashed border-espresso-muted/40 rounded-2xl bg-linen/70 overflow-hidden touch-none">
-              <canvas id="signatureCanvas" class="w-full h-44 block cursor-crosshair"></canvas>
-            </div>
-            <p class="text-[11px] text-espresso-muted">Sila turunkan tandatangan anda menggunakan jari atau tetikus di dalam ruangan di atas.</p>
-          </div>
-
-          <div class="pt-3">
-            <button type="submit" id="cfSubmitBtn" class="w-full bg-espresso hover:bg-espresso-dark text-linen font-semibold py-3.5 px-6 rounded-2xl shadow-sm transition flex items-center justify-center gap-2 text-sm sm:text-base">
-              <i data-lucide="check-circle-2" class="w-5 h-5 text-terracotta-soft"></i>
-              <span>Hantar &amp; Tandatangan / Submit &amp; Sign</span>
-            </button>
-          </div>
-        </form>
-      </div>
-
-      <!-- Client Success Screen -->
-      <div id="clientSuccessCard" class="hidden bg-alabaster rounded-3xl shadow-sm border border-sandBorder p-8 sm:p-10 text-center space-y-5">
-        <div class="w-16 h-16 rounded-full bg-sage-soft text-sage flex items-center justify-center mx-auto">
-          <i data-lucide="check-circle" class="w-9 h-9"></i>
-        </div>
-        <div class="space-y-2">
-          <h2 class="text-2xl font-serif font-semibold text-espresso">Terima Kasih, Borang Direkodkan</h2>
-          <p id="cfSuccessMsg" class="text-sm text-espresso-light leading-relaxed max-w-md mx-auto"></p>
-        </div>
-        <div class="bg-linen border border-sandBorder rounded-2xl p-4 text-xs text-espresso-light space-y-1">
-          <p>Cap Dokumen (SHA-256): <span id="cfSuccessHash" class="font-mono font-bold text-espresso"></span></p>
-          <p id="cfWebhookStatus" class="text-sage font-semibold hidden"></p>
-        </div>
-        <div class="flex flex-col sm:flex-row gap-3 justify-center pt-2">
-          <a id="cfWaConfirmBtn" href="#" target="_blank" class="inline-flex items-center justify-center gap-2 bg-sage hover:opacity-90 text-alabaster font-semibold py-3 px-6 rounded-2xl shadow-sm transition text-sm">
-            <i data-lucide="message-circle" class="w-5 h-5"></i>
-            <span>Hantar Pengesahan ke WhatsApp</span>
-          </a>
-          <button onclick="exitClientMode()" id="cfReturnAdminBtn" class="hidden inline-flex items-center justify-center gap-2 bg-sand hover:bg-sandBorder text-espresso font-semibold py-3 px-5 rounded-2xl transition text-sm">
-            Kembali ke Admin
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ========================================================= -->
-  <!-- MAIN SAAS ADMIN LAYOUT (SAND & ESPRESSO)                  -->
-  <!-- ========================================================= -->
-  <div id="adminAppLayout" class="flex min-h-screen">
-
-    <!-- Sidebar -->
-    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 bg-espresso text-linen flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shrink-0 shadow-xl lg:shadow-none">
-      <div class="flex flex-col h-full overflow-y-auto">
-        <!-- Brand -->
-        <div class="px-6 py-6 border-b border-white/10 flex items-center justify-between">
-          <div>
-            <p class="text-[10px] font-sans uppercase tracking-[0.25em] text-terracotta font-bold">NiagaTrack SaaS</p>
-            <h1 class="text-xl font-serif font-semibold text-alabaster tracking-wide mt-0.5">Sentuhan Jelira</h1>
-          </div>
-          <button onclick="toggleSidebar()" class="lg:hidden p-1.5 rounded-lg text-sand hover:bg-white/10">
-            <i data-lucide="x" class="w-5 h-5"></i>
-          </button>
-        </div>
-
-        <!-- Navigation (9 Modul Utama) -->
-        <nav class="p-4 space-y-1 flex-1">
-          <p class="px-3 pt-2 pb-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-espresso-muted">Operasi &amp; Klien</p>
-
-          <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-item active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-sand hover:bg-white/10 hover:text-alabaster transition">
-            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
-            <span>Dashboard Utama</span>
-          </button>
-
-          <button onclick="switchTab('sales')" id="nav-sales" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-sand hover:bg-white/10 hover:text-alabaster transition">
-            <i data-lucide="calendar-heart" class="w-4 h-4"></i>
-            <span>Jualan &amp; Sesi</span>
-          </button>
-
-          <button onclick="switchTab('crm')" id="nav-crm" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-sand hover:bg-white/10 hover:text-alabaster transition">
-            <div class="flex items-center gap-3">
-              <i data-lucide="users" class="w-4 h-4"></i>
-              <span>CRM &amp; Alert Klien</span>
-            </div>
-            <span id="sidebarCrmBadge" class="hidden px-2 py-0.5 text-[10px] font-bold bg-clay text-alabaster rounded-full">0</span>
-          </button>
-
-          <button onclick="switchTab('marketing')" id="nav-marketing" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-sand hover:bg-white/10 hover:text-alabaster transition">
-            <i data-lucide="megaphone" class="w-4 h-4"></i>
-            <span>Pemasaran &amp; ROI</span>
-          </button>
-
-          <button onclick="switchTab('consent')" id="nav-consent" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-sand hover:bg-white/10 hover:text-alabaster transition">
-            <div class="flex items-center gap-3">
-              <i data-lucide="file-signature" class="w-4 h-4"></i>
-              <span>E-Borang Consent</span>
-            </div>
-            <span id="sidebarConsentBadge" class="hidden px-2 py-0.5 text-[10px] font-bold bg-amberSpa text-alabaster rounded-full">0</span>
-          </button>
-
-          <p class="px-3 pt-5 pb-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-espresso-muted">Stok &amp; Formulasi</p>
-
-          <button onclick="switchTab('formulas')" id="nav-formulas" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-sand hover:bg-white/10 hover:text-alabaster transition">
-            <i data-lucide="sparkles" class="w-4 h-4"></i>
-            <span>Treatment Formulas</span>
-          </button>
-
-          <button onclick="switchTab('inventory')" id="nav-inventory" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-sand hover:bg-white/10 hover:text-alabaster transition">
-            <div class="flex items-center gap-3">
-              <i data-lucide="package" class="w-4 h-4"></i>
-              <span>Inventori &amp; Order</span>
-            </div>
-            <span id="sidebarInvBadge" class="hidden px-2 py-0.5 text-[10px] font-bold bg-clay text-alabaster rounded-full">0</span>
-          </button>
-
-          <p class="px-3 pt-5 pb-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-espresso-muted">Kewangan &amp; LHDN</p>
-
-          <button onclick="switchTab('expenses')" id="nav-expenses" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-sand hover:bg-white/10 hover:text-alabaster transition">
-            <i data-lucide="receipt" class="w-4 h-4"></i>
-            <span>Perbelanjaan</span>
-          </button>
-
-          <button onclick="switchTab('lhdn')" id="nav-lhdn" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-sand hover:bg-white/10 hover:text-alabaster transition">
-            <i data-lucide="landmark" class="w-4 h-4"></i>
-            <span>Laporan LHDN</span>
-          </button>
-        </nav>
-
-        <!-- Footer Info -->
-        <div class="p-4 border-t border-white/10 text-[11px] text-sand/70 space-y-1.5">
-          <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-sage"></span>
-            <span>Storan Tempatan Aktif (PDPA)</span>
-          </div>
-          <button onclick="openCloudSyncModal()" class="w-full flex items-center gap-2 text-left hover:text-alabaster transition">
-            <span id="sidebarCloudDot" class="w-2 h-2 rounded-full bg-espresso-muted"></span>
-            <span id="sidebarCloudLabel">Cloud Sync: Belum Sambung</span>
-          </button>
-          <button onclick="openSecurityModal()" class="w-full flex items-center gap-2 text-left hover:text-alabaster transition">
-            <span id="sidebarSecDot" class="w-2 h-2 rounded-full bg-sage"></span>
-            <span id="sidebarSecLabel">Argon2id &amp; MFA TOTP</span>
-          </button>
-        </div>
-      </div>
-    </aside>
-
-    <!-- Main Content Area -->
-    <div class="flex-1 flex flex-col min-w-0">
-      <!-- Top Header -->
-      <header class="sticky top-0 z-20 bg-alabaster/90 backdrop-blur-md border-b border-sandBorder px-4 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-xl bg-linen border border-sandBorder text-espresso hover:bg-sand transition">
-            <i data-lucide="menu" class="w-5 h-5"></i>
-          </button>
-          <div>
-            <h2 id="pageTitle" class="text-xl sm:text-2xl font-serif font-semibold text-espresso leading-tight">Dashboard Utama</h2>
-            <p class="text-xs text-espresso-muted hidden sm:block">Pengurusan Terapi, Pemasaran ROI, Inventori Pintar, LHDN &amp; E-Consent PDPA</p>
-          </div>
-        </div>
-
-        <div class="flex items-center gap-2 flex-wrap">
-          <button onclick="openAdminAuthOrSecurity()" id="headerAuthBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-linen hover:bg-sand border border-sandBorder text-espresso text-xs font-semibold transition">
-            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-terracotta"></i>
-            <span id="headerAuthText">Log Masuk Admin</span>
-          </button>
-          <button onclick="openCloudSyncModal()" id="headerCloudBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-linen hover:bg-sand border border-sandBorder text-espresso text-xs font-semibold transition">
-            <span id="headerCloudDot" class="w-2 h-2 rounded-full bg-espresso-muted"></span>
-            <i data-lucide="cloud" class="w-3.5 h-3.5 text-terracotta"></i>
-            <span id="headerCloudText">Firebase Cloud Sync</span>
-          </button>
-          <button onclick="loadDemoData()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-terracotta hover:bg-terracotta-dark text-alabaster text-xs font-semibold shadow-sm transition">
-            <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
-            <span>Muat Data Demo</span>
-          </button>
-          <button onclick="confirmClearAllData()" title="Reset Semua Data" class="p-2 rounded-xl bg-linen hover:bg-clay-soft text-espresso-muted hover:text-clay border border-sandBorder transition">
-            <i data-lucide="trash-2" class="w-4 h-4"></i>
-          </button>
-        </div>
-      </header>
-
-      <!-- Views Container (9 Paparan <section>) -->
-      <main class="p-4 sm:p-8 max-w-7xl w-full mx-auto space-y-6 flex-1">
-
-        <!-- ========================================= -->
-        <!-- VIEW 1: DASHBOARD UTAMA                   -->
-        <!-- ========================================= -->
-        <section id="view-dashboard" class="space-y-6">
-          <!-- KPI Grid -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="bg-alabaster p-5 rounded-2xl border border-sandBorder shadow-sm space-y-2">
-              <div class="flex items-center justify-between text-xs font-semibold text-espresso-muted">
-                <span>Jualan Kasar</span>
-                <span class="p-1.5 rounded-lg bg-sage-soft text-sage"><i data-lucide="trending-up" class="w-4 h-4"></i></span>
-              </div>
-              <div id="kpiSales" class="text-2xl font-bold text-espresso">RM 0.00</div>
-              <p id="kpiSalesSub" class="text-[11px] text-espresso-muted">0 transaksi direkodkan</p>
-            </div>
-
-            <div class="bg-alabaster p-5 rounded-2xl border border-sandBorder shadow-sm space-y-2">
-              <div class="flex items-center justify-between text-xs font-semibold text-espresso-muted">
-                <span>Jumlah Perbelanjaan</span>
-                <span class="p-1.5 rounded-lg bg-clay-soft text-clay"><i data-lucide="wallet" class="w-4 h-4"></i></span>
-              </div>
-              <div id="kpiExpenses" class="text-2xl font-bold text-clay">RM 0.00</div>
-              <p id="kpiExpensesSub" class="text-[11px] text-espresso-muted">0 rekod perbelanjaan</p>
-            </div>
-
-            <div class="bg-alabaster p-5 rounded-2xl border border-sandBorder shadow-sm space-y-2">
-              <div class="flex items-center justify-between text-xs font-semibold text-espresso-muted">
-                <span>Untung Bersih</span>
-                <span class="p-1.5 rounded-lg bg-terracotta-soft text-terracotta"><i data-lucide="coins" class="w-4 h-4"></i></span>
-              </div>
-              <div id="kpiNetProfit" class="text-2xl font-bold text-sage">RM 0.00</div>
-              <p id="kpiMarginSub" class="text-[11px] text-espresso-muted">Margin Untung: 0.0%</p>
-            </div>
-
-            <div class="bg-alabaster p-5 rounded-2xl border border-sandBorder shadow-sm space-y-2">
-              <div class="flex items-center justify-between text-xs font-semibold text-espresso-muted">
-                <span>Jumlah Sesi Rawatan</span>
-                <span class="p-1.5 rounded-lg bg-sand text-espresso"><i data-lucide="sparkles" class="w-4 h-4"></i></span>
-              </div>
-              <div id="kpiSessions" class="text-2xl font-bold text-espresso">0 Sesi</div>
-              <p id="kpiSessionsSub" class="text-[11px] text-espresso-muted">Incall: 0 &bull; House Call: 0</p>
-            </div>
-          </div>
-
-          <!-- Charts Row -->
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-            <div class="lg:col-span-2 bg-alabaster p-5 sm:p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
-              <div>
-                <h3 class="text-base font-serif font-semibold text-espresso">Aliran Tunai 6 Bulan Terakhir</h3>
-                <p class="text-xs text-espresso-muted">Perbandingan Jualan Kasar vs Perbelanjaan bulanan.</p>
-              </div>
-              <div class="h-64 relative">
-                <canvas id="cashflowChart"></canvas>
-              </div>
-            </div>
-
-            <div class="bg-alabaster p-5 sm:p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4 flex flex-col justify-between">
-              <div>
-                <h3 class="text-base font-serif font-semibold text-espresso">Pecahan Jenis Sesi</h3>
-                <p class="text-xs text-espresso-muted">Incall vs House Call (Outcall).</p>
-              </div>
-              <div class="h-44 relative">
-                <canvas id="serviceTypeChart"></canvas>
-              </div>
-              <div id="serviceTypeLegend" class="grid grid-cols-2 gap-2.5 text-xs"></div>
-            </div>
-          </div>
-
-          <!-- Quick Alerts Row -->
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <div class="bg-alabaster p-5 sm:p-6 rounded-2xl border border-sandBorder shadow-sm space-y-3">
-              <div class="flex items-center justify-between">
-                <h3 class="text-base font-serif font-semibold text-espresso">Alert Susulan Klien (CRM)</h3>
-                <button onclick="switchTab('crm')" class="text-xs font-semibold text-terracotta hover:underline">Lihat Semua</button>
-              </div>
-              <div id="dashCrmAlerts" class="space-y-2"></div>
-            </div>
-
-            <div class="bg-alabaster p-5 sm:p-6 rounded-2xl border border-sandBorder shadow-sm space-y-3">
-              <div class="flex items-center justify-between">
-                <h3 class="text-base font-serif font-semibold text-espresso">Amaran Stok Rendah</h3>
-                <button onclick="switchTab('inventory')" class="text-xs font-semibold text-terracotta hover:underline">Urus Stok</button>
-              </div>
-              <div id="dashStockAlerts" class="space-y-2"></div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ========================================= -->
-        <!-- VIEW 2: JUALAN & SESI                     -->
-        <!-- ========================================= -->
-        <section id="view-sales" class="hidden space-y-6">
-          <!-- Borang Rekod Sesi & Jualan Baharu -->
-          <div class="bg-alabaster p-5 sm:p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
-            <div class="border-b border-sandBorder pb-3">
-              <h3 class="text-lg font-serif font-semibold text-espresso">Rekod Sesi &amp; Jualan Baharu</h3>
-              <p class="text-xs text-espresso-muted">Sokongan Auto-Tolak Stok, Add-on, Diskaun Rawatan (RM/%), Caj Outcall, Tips, Sumber Klien &amp; Sesi Backdate.</p>
-            </div>
-
-            <form id="salesForm" class="space-y-4">
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                <div>
-                  <label class="block text-xs font-semibold text-espresso mb-1">Tarikh Sesi *</label>
-                  <input type="date" id="sDate" required class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-espresso mb-1">Nama Pelanggan *</label>
-                  <input type="text" id="sCustomer" list="customerDatalist" required onblur="autoFillSalePhone()" onchange="autoFillSalePhone()" placeholder="Contoh: Ahmad Faiz" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-espresso mb-1">No. Telefon (601...)</label>
-                  <input type="tel" id="sPhone" placeholder="60123456789" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-espresso mb-1">Emel (Pilihan)</label>
-                  <input type="email" id="sEmail" placeholder="contoh@emel.com" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-espresso mb-1">Jenis Sesi *</label>
-                  <select id="sSessionType" onchange="onSessionTypeChange()" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta">
-                    <option value="Incall">Incall (Di Pusat Rawatan)</option>
-                    <option value="House Call">House Call (Outcall)</option>
-                  </select>
-                </div>
+<!-- ... existing code ... -->
                 <div>
                   <label class="block text-xs font-semibold text-espresso mb-1">Kaedah Bayaran *</label>
                   <select id="sPayment" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta">
@@ -538,933 +9,213 @@
                   </select>
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-espresso mb-1">Sumber Klien (Pemasaran)</label>
-                  <select id="sSource" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta">
-                    <option value="">-- Automatik / Tidak Dinyatakan --</option>
+                  <label class="block text-xs font-semibold text-espresso mb-1">Sumber Klien <span class="font-normal text-espresso-muted">(Pilihan)</span></label>
+                  <select id="sSource" name="sourceChannel" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta">
+                    <option value="">-- Tidak direkod --</option>
                     <option value="Instagram">Instagram</option>
                     <option value="TikTok">TikTok</option>
-                    <option value="WhatsApp / Rujukan">WhatsApp / Rujukan</option>
                     <option value="Google Maps">Google Maps</option>
-                    <option value="Facebook Ads">Facebook Ads</option>
-                    <option value="Lain-lain / Walk-in">Lain-lain / Walk-in</option>
+                    <option value="Referral">Referral</option>
+                    <option value="Repeat Client">Repeat Client</option>
+                    <option value="Lain-lain">Lain-lain</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-espresso mb-1">Usaha Convert <span class="font-normal text-espresso-muted">(Pilihan)</span></label>
+                  <select id="sConversionEffort" name="conversionEffort" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta">
+                    <option value="">-- Tidak direkod --</option>
+                    <option value="Organik / Terus">Organik / Terus</option>
+                    <option value="Follow-up WhatsApp">Follow-up WhatsApp</option>
+                    <option value="Promosi Pakej Bundle">Promosi Pakej Bundle</option>
+                    <option value="Kempen Iklan">Kempen Iklan</option>
                   </select>
                 </div>
               </div>
 
               <div>
                 <label class="block text-xs font-semibold text-espresso mb-1">Treatment Formula (Rawatan Utama)</label>
-                <select id="sFormula" onchange="onSaleFormulaChange()" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta">
-                  <option value="">-- Rawatan Tersuai (Tiada Auto-Tolak) --</option>
-                </select>
-              </div>
-
-              <!-- Servis Tambahan / Add-on -->
-              <div class="bg-linen/60 border border-sandBorder rounded-2xl p-3.5 space-y-2">
-                <label class="text-xs font-semibold text-espresso flex items-center gap-1.5">
-                  <i data-lucide="plus-square" class="w-3.5 h-3.5 text-terracotta"></i>
-                  Servis Tambahan / Add-on
-                </label>
-                <div id="sAddonsContainer" class="flex flex-wrap gap-2"></div>
-              </div>
-
-              <!-- Caj Outcall, Diskaun, Tips, Jumlah Bayaran -->
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                <div id="sOutcallFeeWrap" class="hidden">
-                  <label class="block text-xs font-semibold text-terracotta mb-1">Caj Perjalanan / Outcall (RM)</label>
-                  <input type="number" id="sOutcallFee" step="0.01" min="0" value="0.00" oninput="recalcSaleAmount()" class="w-full bg-terracotta-soft/30 border border-terracotta/40 rounded-xl px-3 py-2 text-sm text-espresso font-semibold outline-none focus:border-terracotta" />
-                </div>
-
-                <div>
-                  <div class="flex items-center justify-between mb-1">
-                    <label class="block text-xs font-semibold text-sage">Diskaun Rawatan</label>
-                    <span id="sDiscountPreview" class="text-[10px] font-semibold text-sage hidden"></span>
-                  </div>
-                  <div class="flex rounded-xl overflow-hidden border border-sandBorder bg-linen/50 focus-within:border-terracotta">
-                    <select id="sDiscountType" onchange="recalcSaleAmount()" class="bg-sand/70 text-espresso text-xs font-bold px-2 py-2 outline-none border-r border-sandBorder cursor-pointer">
-                      <option value="RM">RM</option>
-                      <option value="PCT">%</option>
-                    </select>
-                    <input type="number" id="sDiscountValue" step="0.01" min="0" value="0" oninput="recalcSaleAmount()" class="w-full bg-transparent px-2.5 py-2 text-sm text-espresso font-semibold outline-none" />
-                  </div>
-                  <p class="text-[10px] text-espresso-muted mt-0.5">Tidak termasuk caj outcall &amp; tips.</p>
-                </div>
-
-                <div>
-                  <label class="block text-xs font-semibold text-amberSpa mb-1">Tips (RM)</label>
-                  <input type="number" id="sTips" step="0.01" min="0" value="0.00" oninput="recalcSaleAmount()" class="w-full bg-amberSpa-soft/40 border border-amberSpa/40 rounded-xl px-3 py-2 text-sm text-espresso font-semibold outline-none focus:border-terracotta" />
-                </div>
-
-                <div>
-                  <label class="block text-xs font-semibold text-espresso mb-1">Jumlah Bayaran (RM) *</label>
-                  <input type="number" id="sAmount" step="0.01" min="0" required placeholder="0.00" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso font-bold outline-none focus:border-terracotta" />
-                </div>
-              </div>
-
-              <!-- Pratonton Auto-Tolak Stok -->
-              <div id="saleFormulaPreview" class="hidden bg-linen border border-sandBorder rounded-2xl p-3.5 space-y-2 text-xs">
-                <div class="flex items-center justify-between">
-                  <span class="font-bold text-espresso flex items-center gap-1.5">
-                    <i data-lucide="package-minus" class="w-3.5 h-3.5 text-terracotta"></i>
-                    Pratonton Auto-Tolak Stok
-                  </span>
-                  <span id="salePreviewCogs" class="font-bold text-terracotta">Anggaran COGS: RM 0.00</span>
-                </div>
-                <div id="salePreviewItems" class="flex flex-wrap gap-1.5"></div>
-              </div>
-
-              <div>
-                <label class="block text-xs font-semibold text-espresso mb-1">Catatan / Lokasi Outcall</label>
-                <input type="text" id="sNotes" placeholder="Contoh: Fokus bahu kanan, lokasi Setiawangsa..." class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
-              </div>
-
-              <label class="flex items-start gap-2.5 p-3 rounded-xl bg-linen/70 border border-sandBorder cursor-pointer hover:border-terracotta/50 transition">
-                <input type="checkbox" id="sSkipStockDeduct" onchange="updateSaleDeductionPreview()" class="accent-terracotta mt-0.5 w-4 h-4 shrink-0" />
-                <div class="text-xs">
-                  <span class="font-semibold text-espresso block">Rekod sahaja (Jangan tolak stok inventori)</span>
-                  <span class="text-[11px] text-espresso-muted">Tandakan jika sesi ini adalah backdate atau stok sudah ditolak sebelum ini.</span>
-                </div>
-              </label>
-
-              <div class="flex justify-end">
-                <button type="submit" class="px-6 py-2.5 rounded-xl bg-espresso hover:bg-espresso-dark text-linen text-sm font-semibold shadow-sm transition flex items-center gap-2">
-                  <i data-lucide="plus-circle" class="w-4 h-4 text-terracotta-soft"></i>
-                  <span>Simpan Transaksi Jualan</span>
-                </button>
-              </div>
-            </form>
+<!-- ... existing code ... -->
+  <!-- 5. Client 360° Profile & Editable CRM Modal -->
+  <div id="clientModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-sm p-3 sm:p-4">
+    <div class="bg-alabaster rounded-3xl shadow-2xl border border-sandBorder max-w-3xl w-full p-5 sm:p-6 space-y-5 max-h-[92vh] overflow-y-auto">
+      <!-- Modal Header -->
+      <div class="flex items-start justify-between gap-3 border-b border-sandBorder pb-4">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2.5 py-0.5 rounded-full bg-terracotta-soft text-terracotta text-[10px] font-bold uppercase tracking-wider">Client 360° Profile</span>
+            <span id="c360HeaderConsentBadge" class="hidden px-2.5 py-0.5 rounded-full text-[10px] font-bold"></span>
           </div>
-
-          <!-- Senarai Transaksi Jualan -->
-          <div class="bg-alabaster p-5 sm:p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <h3 class="text-lg font-serif font-semibold text-espresso">Senarai Transaksi Jualan</h3>
-              <div class="flex flex-wrap items-center gap-2">
-                <select id="filterSaleType" onchange="renderSales()" class="bg-linen border border-sandBorder rounded-xl px-3 py-1.5 text-xs font-semibold text-espresso outline-none">
-                  <option value="ALL">Semua Jenis Sesi</option>
-                  <option value="Incall">Incall</option>
-                  <option value="House Call">House Call</option>
-                </select>
-                <input type="text" id="filterSaleSearch" oninput="renderSales()" placeholder="Cari pelanggan / resit..." class="bg-linen border border-sandBorder rounded-xl px-3 py-1.5 text-xs text-espresso outline-none focus:border-terracotta" />
-              </div>
-            </div>
-
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse text-xs sm:text-sm">
-                <thead>
-                  <tr class="border-b border-sandBorder text-[11px] uppercase tracking-wider text-espresso-muted bg-linen/50">
-                    <th class="py-2.5 px-3">Tarikh / Resit</th>
-                    <th class="py-2.5 px-3">Pelanggan</th>
-                    <th class="py-2.5 px-3">Rawatan &amp; Add-on</th>
-                    <th class="py-2.5 px-3">Bayaran</th>
-                    <th class="py-2.5 px-3 text-right">Jumlah (RM)</th>
-                    <th class="py-2.5 px-3 text-center">Tindakan</th>
-                  </tr>
-                </thead>
-                <tbody id="salesTableBody" class="divide-y divide-sandBorder/60"></tbody>
-              </table>
-            </div>
-            <div id="salesEmptyState" class="hidden py-10 text-center text-xs text-espresso-muted">
-              Tiada transaksi jualan direkodkan lagi.
-            </div>
-          </div>
-        </section>
-
-        <!-- ========================================= -->
-        <!-- VIEW 3: CRM & ALERT KLIEN                 -->
-        <!-- ========================================= -->
-        <section id="view-crm" class="hidden space-y-5">
-          <div class="bg-alabaster p-5 sm:p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-sandBorder pb-3">
-              <div>
-                <h3 class="text-lg font-serif font-semibold text-espresso">Direktori CRM &amp; Alert Susulan</h3>
-                <p class="text-xs text-espresso-muted">Pematuhan PDPA 2010 &bull; Jejak klien hampir sebulan (&lt;30h), 2 bulan (&lt;60h), 3 bulan (&lt;90h) &amp; kritikal (&ge;90h).</p>
-              </div>
-              <button onclick="openClientModal()" class="px-4 py-2 rounded-xl bg-espresso hover:bg-espresso-dark text-linen text-xs font-semibold transition flex items-center gap-1.5 self-start sm:self-auto">
-                <i data-lucide="user-plus" class="w-4 h-4 text-terracotta-soft"></i>
-                <span>Tambah Pelanggan</span>
-              </button>
-            </div>
-
-            <!-- Filter Tabs -->
-            <div class="flex flex-wrap gap-2">
-              <button id="crmTab-ALL" onclick="setCrmFilter('ALL')" class="crm-tab active px-3 py-1.5 rounded-xl border border-sandBorder bg-linen text-xs font-semibold text-espresso transition">
-                Semua (<span id="crmCountAll">0</span>)
-              </button>
-              <button id="crmTab-M1" onclick="setCrmFilter('M1')" class="crm-tab px-3 py-1.5 rounded-xl border border-sandBorder bg-linen text-xs font-semibold text-terracotta transition">
-                Hampir Sebulan &lt;30h (<span id="crmCountM1">0</span>)
-              </button>
-              <button id="crmTab-M2" onclick="setCrmFilter('M2')" class="crm-tab px-3 py-1.5 rounded-xl border border-sandBorder bg-linen text-xs font-semibold text-amberSpa transition">
-                2 Bulan &lt;60h (<span id="crmCountM2">0</span>)
-              </button>
-              <button id="crmTab-M3" onclick="setCrmFilter('M3')" class="crm-tab px-3 py-1.5 rounded-xl border border-sandBorder bg-linen text-xs font-semibold text-clay transition">
-                3 Bulan &lt;90h (<span id="crmCountM3">0</span>)
-              </button>
-              <button id="crmTab-CRIT" onclick="setCrmFilter('CRIT')" class="crm-tab px-3 py-1.5 rounded-xl border border-sandBorder bg-linen text-xs font-semibold text-clay transition">
-                Kritikal &ge;90h (<span id="crmCountCrit">0</span>)
-              </button>
-              <button id="crmTab-INCOMPLETE" onclick="setCrmFilter('INCOMPLETE')" class="crm-tab px-3 py-1.5 rounded-xl border border-sandBorder bg-linen text-xs font-semibold text-espresso-muted transition">
-                Data Lopong (<span id="crmCountIncomplete">0</span>)
-              </button>
-            </div>
-
-            <div class="flex justify-end">
-              <input type="text" id="crmSearch" oninput="renderCRM()" placeholder="Cari nama, telefon atau emel..." class="w-full sm:w-72 bg-linen border border-sandBorder rounded-xl px-3.5 py-2 text-xs text-espresso outline-none focus:border-terracotta" />
-            </div>
-
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse text-xs sm:text-sm">
-                <thead>
-                  <tr class="border-b border-sandBorder text-[11px] uppercase tracking-wider text-espresso-muted bg-linen/50">
-                    <th class="py-2.5 px-3">Pelanggan</th>
-                    <th class="py-2.5 px-3">Sesi Terakhir</th>
-                    <th class="py-2.5 px-3 text-center">Status Alert</th>
-                    <th class="py-2.5 px-3 text-center">Kekerapan</th>
-                    <th class="py-2.5 px-3 text-right">Jumlah Belanja</th>
-                    <th class="py-2.5 px-3 text-center">Tindakan / PDPA</th>
-                  </tr>
-                </thead>
-                <tbody id="crmTableBody" class="divide-y divide-sandBorder/60"></tbody>
-              </table>
-            </div>
-            <div id="crmEmptyState" class="hidden py-10 text-center text-xs text-espresso-muted">
-              Tiada profil pelanggan ditemui untuk penapis ini.
-            </div>
-          </div>
-        </section>
-
-        <!-- ========================================= -->
-        <!-- VIEW 4: PEMASARAN & ROI IKLAN             -->
-        <!-- ========================================= -->
-        <section id="view-marketing" class="hidden space-y-6"></section>
-
-        <!-- ========================================= -->
-        <!-- VIEW 5: E-BORANG CONSENT (PDPA & SHA-256) -->
-        <!-- ========================================= -->
-        <section id="view-consent" class="hidden space-y-6">
-          <!-- Stats & Settings Bar -->
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div class="bg-alabaster p-5 rounded-2xl border border-sandBorder shadow-sm">
-              <span class="text-xs font-semibold text-espresso-muted">Telah Ditandatangani</span>
-              <div id="consentStatSigned" class="text-2xl font-bold text-sage mt-1">0</div>
-            </div>
-            <div class="bg-alabaster p-5 rounded-2xl border border-sandBorder shadow-sm">
-              <span class="text-xs font-semibold text-espresso-muted">Menunggu Tandatangan</span>
-              <div id="consentStatPending" class="text-2xl font-bold text-amberSpa mt-1">0</div>
-            </div>
-            <div class="bg-alabaster p-5 rounded-2xl border border-sandBorder shadow-sm flex flex-col justify-between gap-2">
-              <div>
-                <span class="text-xs font-semibold text-espresso-muted block">Templat Aktif</span>
-                <span id="consentActiveTemplateName" class="text-sm font-bold text-espresso">Borang Persetujuan Rawatan v1</span>
-              </div>
-              <div class="flex flex-wrap gap-2">
-                <button onclick="openTemplateEditorModal()" class="px-2.5 py-1 rounded-lg bg-sand hover:bg-sandBorder text-espresso text-[11px] font-semibold">Sunting Templat</button>
-                <button onclick="openConsentSettingsModal()" class="px-2.5 py-1 rounded-lg bg-linen border border-sandBorder text-espresso text-[11px] font-semibold">Domain &amp; Webhook</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Jana Pautan Borang Baharu -->
-          <div class="bg-alabaster p-5 sm:p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
-            <div class="border-b border-sandBorder pb-3">
-              <h3 class="text-lg font-serif font-semibold text-espresso">Jana Pautan E-Consent Pelanggan</h3>
-              <p class="text-xs text-espresso-muted">Pautan unik bertoken dengan cap kriptografi <strong>SHA-256</strong> &amp; sokongan tandatangan atas skrin telefon.</p>
-            </div>
-
-            <form id="giveConsentForm" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
-              <div>
-                <label class="block text-xs font-semibold text-espresso mb-1">Nama Pelanggan *</label>
-                <input type="text" id="gcName" list="customerDatalist" required onblur="autoFillConsentPhone()" onchange="autoFillConsentPhone()" placeholder="Contoh: Remy" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-espresso mb-1">No. Telefon (601...) *</label>
-                <input type="tel" id="gcPhone" required placeholder="60123456789" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-espresso mb-1">Templat Borang</label>
-                <select id="gcTemplate" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta"></select>
-              </div>
-              <button type="submit" class="px-4 py-2.5 rounded-xl bg-espresso hover:bg-espresso-dark text-linen text-xs font-semibold transition flex items-center justify-center gap-1.5">
-                <i data-lucide="link" class="w-4 h-4 text-terracotta-soft"></i>
-                <span>Jana Pautan</span>
-              </button>
-            </form>
-
-            <!-- Generated Link Output -->
-            <div id="generatedConsentBox" class="hidden bg-linen border border-sandBorder rounded-2xl p-4 space-y-3">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-bold text-sage">Pautan Berjaya Dijana!</span>
-                <span id="gcTokenBadge" class="font-mono text-[11px] px-2 py-0.5 rounded bg-sand text-espresso"></span>
-              </div>
-              <pre id="gcMessagePreview" class="whitespace-pre-wrap text-xs font-sans text-espresso-light bg-alabaster p-3 rounded-xl border border-sandBorder"></pre>
-              <div class="flex flex-wrap gap-2">
-                <button type="button" onclick="copyGeneratedConsentMsg()" class="px-3.5 py-2 rounded-xl bg-espresso text-linen text-xs font-semibold">Salin Mesej</button>
-                <a id="gcWaLink" href="#" target="_blank" class="px-3.5 py-2 rounded-xl bg-sage text-alabaster text-xs font-semibold inline-flex items-center gap-1.5">
-                  <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> Hantar WhatsApp
-                </a>
-                <button type="button" id="gcOpenClientBtn" class="px-3.5 py-2 rounded-xl bg-terracotta text-alabaster text-xs font-semibold">Buka Pratonton Borang</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Senarai Rekod E-Consent -->
-          <div class="bg-alabaster p-5 sm:p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <h3 class="text-lg font-serif font-semibold text-espresso">Rekod Borang Persetujuan</h3>
-              <div class="flex flex-wrap gap-2">
-                <select id="filterConsentStatus" onchange="renderConsent()" class="bg-linen border border-sandBorder rounded-xl px-3 py-1.5 text-xs font-semibold text-espresso outline-none">
-                  <option value="ALL">Semua Status</option>
-                  <option value="SIGNED">Ditandatangani</option>
-                  <option value="PENDING">Menunggu</option>
-                </select>
-                <input type="text" id="filterConsentSearch" oninput="renderConsent()" placeholder="Cari nama / hash SHA-256..." class="bg-linen border border-sandBorder rounded-xl px-3 py-1.5 text-xs text-espresso outline-none focus:border-terracotta" />
-              </div>
-            </div>
-
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse text-xs sm:text-sm">
-                <thead>
-                  <tr class="border-b border-sandBorder text-[11px] uppercase tracking-wider text-espresso-muted bg-linen/50">
-                    <th class="py-2.5 px-3">Tarikh</th>
-                    <th class="py-2.5 px-3">Pelanggan</th>
-                    <th class="py-2.5 px-3">Templat</th>
-                    <th class="py-2.5 px-3">Status</th>
-                    <th class="py-2.5 px-3">Hash SHA-256</th>
-                    <th class="py-2.5 px-3 text-center">Tindakan</th>
-                  </tr>
-                </thead>
-                <tbody id="consentTableBody" class="divide-y divide-sandBorder/60"></tbody>
-              </table>
-            </div>
-            <div id="consentEmptyState" class="hidden py-10 text-center text-xs text-espresso-muted">
-              Tiada rekod E-Borang Consent buat masa ini.
-            </div>
-          </div>
-        </section>
-
-        <!-- ========================================= -->
-        <!-- VIEW 6: TREATMENT FORMULAS                -->
-        <!-- ========================================= -->
-        <section id="view-formulas" class="hidden space-y-6">
-          <div class="bg-alabaster p-5 sm:p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
-            <div class="border-b border-sandBorder pb-3">
-              <h3 class="text-lg font-serif font-semibold text-espresso">Cipta Treatment Formula / Add-on Baharu</h3>
-              <p class="text-xs text-espresso-muted">Padankan bahan inventori dengan pakej rawatan atau add-on (cth: Scrub Badan, Manscaping) untuk kiraan COGS &amp; Auto-Tolak Stok.</p>
-            </div>
-
-            <form id="formulaForm" class="space-y-4">
-              <div class="grid grid-cols-1 sm:grid-cols-4 gap-3.5">
-                <div class="sm:col-span-2">
-                  <label class="block text-xs font-semibold text-espresso mb-1">Nama Rawatan / Pakej / Add-on *</label>
-                  <input type="text" id="fName" required placeholder="Contoh: Urutan Tradisional 90 Minit" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3.5 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-espresso mb-1">Kategori *</label>
-                  <select id="fType" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta">
-                    <option value="main">Rawatan Utama</option>
-                    <option value="addon">Add-on / Tambahan</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-espresso mb-1">Harga Jualan (RM) *</label>
-                  <input type="number" id="fPrice" step="0.01" min="0" required placeholder="150.00" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3.5 py-2 text-sm text-espresso font-semibold outline-none focus:border-terracotta" />
-                </div>
-              </div>
-
-              <div class="space-y-2">
-                <div class="flex items-center justify-between">
-                  <label class="text-xs font-semibold text-espresso">Senarai Bahan / Alatan Digunakan</label>
-                  <button type="button" onclick="addFormulaIngredientRow()" class="text-xs font-semibold text-terracotta hover:underline flex items-center gap-1">
-                    <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Bahan / Alatan
-                  </button>
-                </div>
-                <div id="formulaIngredientsContainer" class="space-y-2"></div>
-              </div>
-
-              <div class="flex justify-end">
-                <button type="submit" class="px-5 py-2.5 rounded-xl bg-espresso hover:bg-espresso-dark text-linen text-xs font-semibold transition">
-                  Simpan Formula
-                </button>
-              </div>
-            </form>
-          </div>
-
-          <!-- Formulas Grid -->
-          <div id="formulasGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-        </section>
-
-        <!-- ========================================= -->
-        <!-- VIEW 7: INVENTORI & RAMALAN ORDER         -->
-        <!-- ========================================= -->
-        <section id="view-inventory" class="hidden space-y-6">
-          <div class="bg-alabaster p-5 sm:p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
-            <div class="border-b border-sandBorder pb-3">
-              <h3 class="text-lg font-serif font-semibold text-espresso">Tambah Bahan / Stok Inventori Baharu</h3>
-              <p class="text-xs text-espresso-muted">Pantau baki bahan, kiraan <strong>Weighted Average Cost (WAC)</strong> semasa restock, dan ramalan tarikh habis stok.</p>
-            </div>
-
-            <form id="inventoryForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
-              <div class="lg:col-span-2">
-                <label class="block text-xs font-semibold text-espresso mb-1">Nama Bahan *</label>
-                <input type="text" id="iName" required placeholder="cth: Minyak Kelapa Fraksinasi" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-espresso mb-1">Stok Awal *</label>
-                <input type="number" id="iStock" step="0.01" min="0" required placeholder="1000" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-espresso mb-1">Unit *</label>
-                <select id="iUnit" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta">
-                  <option value="ml">ml</option>
-                  <option value="pcs">pcs</option>
-                  <option value="helai">helai</option>
-                  <option value="gram">gram</option>
-                  <option value="set">set / alatan</option>
-                  <option value="botol">botol</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-espresso mb-1">Kos/Unit (RM) *</label>
-                <input type="number" id="iCost" step="0.0001" min="0" required placeholder="0.0650" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
-              </div>
-              <div class="grid grid-cols-2 gap-2">
-                <div>
-                  <label class="block text-xs font-semibold text-espresso mb-1">Min</label>
-                  <input type="number" id="iMin" min="0" value="200" required class="w-full bg-linen/50 border border-sandBorder rounded-xl px-2.5 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-espresso mb-1">Lead (h)</label>
-                  <input type="number" id="iLead" min="1" value="5" required class="w-full bg-linen/50 border border-sandBorder rounded-xl px-2.5 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
-                </div>
-              </div>
-              <div class="sm:col-span-2 lg:col-span-6 flex justify-end pt-1">
-                <button type="submit" class="px-5 py-2 rounded-xl bg-espresso hover:bg-espresso-dark text-linen text-xs font-semibold transition">
-                  + Tambah Bahan
-                </button>
-              </div>
-            </form>
-          </div>
-
-          <!-- Status Stok & Ramalan Pesanan -->
-          <div class="bg-alabaster p-5 sm:p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
-            <h3 class="text-lg font-serif font-semibold text-espresso">Status Stok &amp; Ramalan Pesanan</h3>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse text-xs sm:text-sm">
-                <thead>
-                  <tr class="border-b border-sandBorder text-[11px] uppercase tracking-wider text-espresso-muted bg-linen/50">
-                    <th class="py-2.5 px-3">Bahan &amp; Harga Belian</th>
-                    <th class="py-2.5 px-3 text-right">Baki Stok</th>
-                    <th class="py-2.5 px-3 text-right">Guna / Hari</th>
-                    <th class="py-2.5 px-3 text-center">Ramalan Habis</th>
-                    <th class="py-2.5 px-3 text-center">Status</th>
-                    <th class="py-2.5 px-3 text-center">Tindakan</th>
-                  </tr>
-                </thead>
-                <tbody id="inventoryTableBody" class="divide-y divide-sandBorder/60"></tbody>
-              </table>
-            </div>
-            <div id="inventoryEmptyState" class="hidden py-10 text-center text-xs text-espresso-muted">
-              Tiada bahan inventori direkodkan lagi.
-            </div>
-          </div>
-
-          <!-- Log Pergerakan Stok Terkini -->
-          <div class="bg-alabaster p-5 sm:p-6 rounded-2xl border border-sandBorder shadow-sm space-y-3">
-            <h3 class="text-base font-serif font-semibold text-espresso">Log Pergerakan Stok Terkini</h3>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr class="border-b border-sandBorder text-[10px] uppercase tracking-wider text-espresso-muted bg-linen/50">
-                    <th class="py-2 px-3">Tarikh</th>
-                    <th class="py-2 px-3">Bahan</th>
-                    <th class="py-2 px-3">Jenis</th>
-                    <th class="py-2 px-3 text-right">Kuantiti</th>
-                    <th class="py-2 px-3">Rujukan / Kos Baharu</th>
-                  </tr>
-                </thead>
-                <tbody id="stockLogsTableBody" class="divide-y divide-sandBorder/50"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- ========================================= -->
-        <!-- VIEW 8: PERBELANJAAN                      -->
-        <!-- ========================================= -->
-        <section id="view-expenses" class="hidden space-y-6">
-          <div class="bg-alabaster p-5 sm:p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
-            <div class="border-b border-sandBorder pb-3">
-              <h3 class="text-lg font-serif font-semibold text-espresso">Rekod Perbelanjaan Perniagaan</h3>
-              <p class="text-xs text-espresso-muted">Semua perbelanjaan dikategorikan secara automatik untuk Penyata Untung Rugi LHDN.</p>
-            </div>
-
-            <form id="expenseForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 items-end">
-              <div>
-                <label class="block text-xs font-semibold text-espresso mb-1">Tarikh *</label>
-                <input type="date" id="eDate" required class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-espresso mb-1">Kategori *</label>
-                <select id="eCategory" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta">
-                  <option value="Belian Bahan / Stok">Belian Bahan / Stok</option>
-                  <option value="Bahan/Bekalan">Bahan/Bekalan</option>
-                  <option value="Pengangkutan/Outcall">Pengangkutan/Outcall</option>
-                  <option value="Utiliti">Utiliti</option>
-                  <option value="Pemasaran">Pemasaran</option>
-                  <option value="Sewa">Sewa</option>
-                  <option value="Peralatan / Aset">Peralatan / Aset</option>
-                  <option value="Lain-lain">Lain-lain</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-espresso mb-1">Jumlah (RM) *</label>
-                <input type="number" id="eAmount" step="0.01" min="0" required placeholder="0.00" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso font-bold outline-none focus:border-terracotta" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-espresso mb-1">Catatan / Pembekal *</label>
-                <input type="text" id="eNotes" required placeholder="cth: Restock minyak &amp; tuala" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
-              </div>
-              <div class="sm:col-span-2 lg:col-span-4 flex justify-end">
-                <button type="submit" class="px-5 py-2.5 rounded-xl bg-espresso hover:bg-espresso-dark text-linen text-xs font-semibold transition">
-                  Simpan Perbelanjaan
-                </button>
-              </div>
-            </form>
-          </div>
-
-          <div class="bg-alabaster p-5 sm:p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
-            <div class="flex items-center justify-between gap-2">
-              <h3 class="text-lg font-serif font-semibold text-espresso">Senarai Perbelanjaan</h3>
-              <span id="expenseTotalBadge" class="px-3 py-1 rounded-full bg-clay-soft text-clay text-xs font-bold">Jumlah: RM 0.00</span>
-            </div>
-
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse text-xs sm:text-sm">
-                <thead>
-                  <tr class="border-b border-sandBorder text-[11px] uppercase tracking-wider text-espresso-muted bg-linen/50">
-                    <th class="py-2.5 px-3">Tarikh</th>
-                    <th class="py-2.5 px-3">Kategori</th>
-                    <th class="py-2.5 px-3">Catatan</th>
-                    <th class="py-2.5 px-3 text-right">Jumlah (RM)</th>
-                    <th class="py-2.5 px-3 text-center">Tindakan</th>
-                  </tr>
-                </thead>
-                <tbody id="expensesTableBody" class="divide-y divide-sandBorder/60"></tbody>
-              </table>
-            </div>
-            <div id="expensesEmptyState" class="hidden py-10 text-center text-xs text-espresso-muted">
-              Tiada rekod perbelanjaan buat masa ini.
-            </div>
-          </div>
-        </section>
-
-        <!-- ========================================= -->
-        <!-- VIEW 9: LAPORAN LHDN (BORANG B)           -->
-        <!-- ========================================= -->
-        <section id="view-lhdn" class="hidden space-y-6">
-          <div class="bg-alabaster p-5 sm:p-6 rounded-2xl border border-sandBorder shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <div class="flex items-center gap-2 flex-wrap">
-                <h3 class="text-lg font-serif font-semibold text-espresso">Ringkasan Penyata Untung Rugi (LHDN)</h3>
-                <span id="lhdnYearBadge" class="px-2.5 py-0.5 rounded-full bg-terracotta-soft text-terracotta text-[11px] font-bold">Tahun Semasa</span>
-              </div>
-              <p class="text-xs text-espresso-muted mt-0.5">Pilih tahun taksiran untuk menyemak pendapatan, perbelanjaan, dan mengeksport fail CSV Borang B.</p>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2">
-              <select id="lhdnYearFilter" onchange="renderLHDN()" class="bg-linen border border-sandBorder rounded-xl px-3 py-2 text-xs font-semibold text-espresso outline-none focus:border-terracotta"></select>
-              <button onclick="exportLhdnCSV()" class="px-3.5 py-2 rounded-xl bg-sage hover:opacity-90 text-alabaster text-xs font-semibold transition flex items-center gap-1.5">
-                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Export CSV (LHDN)
-              </button>
-              <button onclick="backupJSON()" class="px-3.5 py-2 rounded-xl bg-espresso hover:bg-espresso-dark text-linen text-xs font-semibold transition">
-                Backup JSON
-              </button>
-              <label class="px-3.5 py-2 rounded-xl bg-sand hover:bg-sandBorder text-espresso text-xs font-semibold cursor-pointer transition">
-                Restore JSON
-                <input type="file" accept=".json" onchange="restoreJSON(event)" class="hidden" />
-              </label>
-              <button onclick="restoreEmergencySnapshot()" class="px-3.5 py-2 rounded-xl bg-terracotta-soft text-terracotta text-xs font-semibold transition">
-                Pulihkan Snapshot
-              </button>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <div class="bg-alabaster p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
-              <h4 class="text-sm font-bold uppercase tracking-wider text-sage border-b border-sandBorder pb-2">Pendapatan Kasar (Gross Sales)</h4>
-              <div id="lhdnRevenueBreakdown" class="space-y-2.5 text-sm text-espresso"></div>
-            </div>
-
-            <div class="bg-alabaster p-6 rounded-2xl border border-sandBorder shadow-sm space-y-4">
-              <h4 class="text-sm font-bold uppercase tracking-wider text-clay border-b border-sandBorder pb-2">Perbelanjaan Dibenarkan</h4>
-              <div id="lhdnExpenseBreakdown" class="space-y-2.5 text-sm text-espresso"></div>
-            </div>
-          </div>
-
-          <div class="bg-espresso text-linen p-6 sm:p-7 rounded-2xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <p class="text-[11px] uppercase tracking-[0.2em] text-terracotta-soft font-bold">Keuntungan / (Kerugian) Bersih Tahunan</p>
-              <p class="text-xs text-sand/80 mt-0.5">Nilai ini sebagai rujukan pengisytiharan pendapatan perniagaan (Borang B / e-Filing).</p>
-            </div>
-            <div id="lhdnNetProfit" class="text-3xl font-serif font-bold text-alabaster">RM 0.00</div>
-          </div>
-        </section>
-
-      </main>
-    </div>
-  </div>
-
-  <!-- ========================================================= -->
-  <!-- MODALS (CLOUD SYNC, SECURITY, MFA, CRM, SALES, INV, PDF)  -->
-  <!-- ========================================================= -->
-
-  <!-- 1. Firebase Firestore Real-Time Cloud Sync Modal -->
-  <div id="cloudSyncModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-sm p-4">
-    <div class="bg-alabaster rounded-2xl shadow-xl border border-sandBorder max-w-lg w-full p-6 space-y-4 max-h-[92vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-sandBorder pb-3">
-        <div>
-          <h3 class="text-lg font-serif font-semibold text-espresso flex items-center gap-2">
-            <i data-lucide="cloud" class="w-5 h-5 text-terracotta"></i>
-            Firebase Firestore (Real-Time Sync)
-          </h3>
-          <p class="text-xs text-espresso-muted">Sync automatik antara telefon, laptop &amp; E-Consent pelanggan secara masa nyata.</p>
+          <h3 id="clientModalTitle" class="text-xl sm:text-2xl font-serif font-semibold text-espresso mt-1 truncate">Profil Pelanggan 360°</h3>
+          <p id="c360HeaderContact" class="text-xs text-espresso-muted mt-0.5">Lengkapkan maklumat pelanggan atau semak analitik retensi &amp; sejarah rawatan.</p>
         </div>
-        <button onclick="closeCloudSyncModal()" class="p-1.5 rounded-lg text-espresso-muted hover:bg-linen"><i data-lucide="x" class="w-5 h-5"></i></button>
-      </div>
-
-      <form id="cloudSyncForm" class="space-y-4">
-        <div>
-          <label class="block text-xs font-semibold text-espresso mb-1">Kod Konfigurasi Firebase (firebaseConfig)</label>
-          <textarea id="fbConfigInput" rows="5" placeholder='Tampal blok { apiKey: "...", authDomain: "...", projectId: "...", appId: "..." } daripada Firebase Console...' class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3.5 py-2.5 text-[11px] font-mono text-espresso outline-none focus:border-terracotta"></textarea>
-          <p class="text-[11px] text-espresso-muted mt-1">Boleh tampal terus format JSON atau JavaScript object daripada Firebase Console.</p>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-espresso mb-1">ID Ruang Kerja (Workspace / App ID)</label>
-          <input type="text" id="fbWorkspaceInput" value="sentuhan-jelira" placeholder="sentuhan-jelira" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3.5 py-2 text-xs font-mono text-espresso outline-none focus:border-terracotta" />
-          <p class="text-[11px] text-espresso-muted mt-1">Gunakan ID yang sama pada telefon dan laptop anda supaya data diselaraskan bersama.</p>
-        </div>
-
-        <label class="flex items-center gap-2.5 p-3 rounded-xl bg-linen border border-sandBorder cursor-pointer">
-          <input type="checkbox" id="fbAutoSyncCheck" checked class="accent-terracotta w-4 h-4" />
-          <div class="text-xs">
-            <span class="font-semibold text-espresso block">Aktifkan Real-Time Auto-Sync</span>
-            <span class="text-[11px] text-espresso-muted">Hantar &amp; terima perubahan secara automatik tanpa perlu tekan butang refresh.</span>
-          </div>
-        </label>
-
-        <div id="fbStatusBox" class="p-3 rounded-xl bg-linen/70 border border-sandBorder text-xs space-y-1.5">
-          <div class="flex items-center justify-between">
-            <span class="text-espresso-muted">Status Awan:</span>
-            <span id="fbLastSyncText" class="font-semibold text-espresso">Belum disambungkan</span>
-          </div>
-          <div class="flex items-center justify-between text-[11px]">
-            <span class="text-espresso-muted">Akaun Admin (Email/MFA):</span>
-            <span id="fbProjectUserText" class="font-mono text-espresso-light">Belum Log Masuk</span>
-          </div>
-          <div class="pt-1.5 border-t border-sandBorder/70 flex flex-wrap gap-2">
-            <button type="button" onclick="closeCloudSyncModal(); openAdminAuthModal();" id="fbOpenLoginBtn" class="px-3 py-1.5 rounded-lg bg-terracotta hover:bg-terracotta-dark text-alabaster text-[11px] font-semibold transition">
-              Log Masuk Admin (Email &amp; MFA)
-            </button>
-            <button type="button" onclick="closeCloudSyncModal(); openTotpEnrollModal();" id="fbEnrollMfaBtn" class="hidden px-3 py-1.5 rounded-lg bg-sage hover:opacity-90 text-alabaster text-[11px] font-semibold transition">
-              Daftar MFA (TOTP)
-            </button>
-            <button type="button" onclick="adminSignOut()" id="fbSignOutBtn" class="hidden px-3 py-1.5 rounded-lg bg-clay-soft text-clay text-[11px] font-semibold transition">
-              Log Keluar
-            </button>
-          </div>
-        </div>
-
-        <!-- Snapshot Kecemasan Tempatan -->
-        <div class="p-3 rounded-xl bg-terracotta-soft/40 border border-terracotta/30 text-xs flex items-center justify-between gap-2">
-          <div>
-            <span class="font-semibold text-espresso block">Snapshot Kecemasan Tempatan</span>
-            <span id="ssSnapshotInfo" class="text-[11px] text-espresso-muted">Belum ada snapshot</span>
-          </div>
-          <button type="button" onclick="restoreEmergencySnapshot()" class="px-3 py-1.5 rounded-lg bg-terracotta hover:bg-terracotta-dark text-alabaster text-[11px] font-semibold shrink-0 transition">
-            Pulihkan
-          </button>
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-sandBorder">
-          <div class="flex flex-wrap gap-2">
-            <button type="submit" class="px-4 py-2 rounded-xl bg-espresso hover:bg-espresso-dark text-linen text-xs font-semibold transition">
-              Simpan &amp; Sambung
-            </button>
-            <button type="button" onclick="pullStateFromFirestore(true)" class="px-3.5 py-2 rounded-xl bg-sage hover:opacity-90 text-alabaster text-xs font-semibold transition">
-              Tarik Data dari Awan
-            </button>
-          </div>
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="disconnectFirebaseCloud()" class="text-xs font-semibold text-clay hover:underline">
-              Putuskan
-            </button>
-            <button type="button" onclick="closeCloudSyncModal()" class="px-3.5 py-2 rounded-xl bg-sand hover:bg-sandBorder text-espresso text-xs font-semibold transition">
-              Tutup
-            </button>
-          </div>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- 2. Security, Argon2id & Firebase MFA (TOTP) Settings Modal -->
-  <div id="securityModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-sm p-4">
-    <div class="bg-alabaster rounded-2xl shadow-xl border border-sandBorder max-w-lg w-full p-6 space-y-4 max-h-[92vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-sandBorder pb-3">
-        <div>
-          <h3 class="text-lg font-serif font-semibold text-espresso flex items-center gap-2">
-            <i data-lucide="shield-check" class="w-5 h-5 text-terracotta"></i>
-            Keselamatan Argon2id &amp; MFA (TOTP)
-          </h3>
-          <p class="text-xs text-espresso-muted">Identity Platform MFA (Authenticator), Kunci PIN Argon2id &amp; Penyulitan Backup.</p>
-        </div>
-        <button onclick="closeSecurityModal()" class="p-1.5 rounded-lg text-espresso-muted hover:bg-linen"><i data-lucide="x" class="w-5 h-5"></i></button>
-      </div>
-
-      <!-- Firebase Identity Platform MFA TOTP Section -->
-      <div class="p-4 rounded-2xl bg-linen border border-sandBorder space-y-2.5 text-xs">
-        <div class="flex items-center justify-between gap-2">
-          <span class="font-bold uppercase tracking-wider text-terracotta">Firebase Admin Auth &amp; MFA TOTP</span>
-          <span id="secMfaStatusBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sand text-espresso">Belum Log Masuk</span>
-        </div>
-        <p id="secAdminEmailText" class="text-espresso-light">Sila log masuk dengan Emel &amp; Kata Laluan Admin untuk mengaktifkan penyelarasan Firestore &amp; MFA Authenticator.</p>
-        <div id="secEnrolledFactorsList" class="space-y-1.5 hidden"></div>
-        <div class="flex flex-wrap gap-2 pt-1">
-          <button type="button" id="secLoginAdminBtn" onclick="closeSecurityModal(); openAdminAuthModal();" class="px-3.5 py-2 rounded-xl bg-espresso hover:bg-espresso-dark text-linen text-xs font-semibold transition">
-            Log Masuk Admin
-          </button>
-          <button type="button" id="secEnrollTotpBtn" onclick="closeSecurityModal(); openTotpEnrollModal();" class="hidden px-3.5 py-2 rounded-xl bg-sage hover:opacity-90 text-alabaster text-xs font-semibold transition">
-            Daftar QR Code TOTP
-          </button>
-          <button type="button" id="secSignOutAdminBtn" onclick="adminSignOut()" class="hidden px-3.5 py-2 rounded-xl bg-clay-soft text-clay text-xs font-semibold transition">
-            Log Keluar
-          </button>
-        </div>
-      </div>
-
-      <!-- Argon2id & SHA-256 Engine Status -->
-      <div class="p-3.5 rounded-xl bg-sage-soft/70 border border-sage/30 space-y-1.5 text-xs">
-        <div class="flex items-center justify-between">
-          <span class="font-semibold text-espresso">Enjin Kriptografi Argon2id + SHA-256:</span>
-          <span id="secEngineBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sage text-alabaster">AKTIF</span>
-        </div>
-        <p id="secEngineDetail" class="text-[11px] text-espresso-light"></p>
-        <p id="secContextDetail" class="text-[11px] text-espresso-muted"></p>
-      </div>
-
-      <!-- Set Local Admin PIN (Argon2id) -->
-      <form id="securityPinForm" class="space-y-3 border-b border-sandBorder pb-4">
-        <p class="text-xs font-bold uppercase tracking-wider text-terracotta">Kunci Akses Admin Tempatan (Hash Argon2id)</p>
-        <p class="text-[11px] text-espresso-muted">Pautan E-Consent pelanggan (<code>?consent=cs_...</code>) kekal terbuka secara automatik tanpa meminta PIN atau log masuk.</p>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-espresso mb-1">PIN / Kata Laluan Baharu</label>
-            <input type="password" id="secNewPin" required minlength="4" placeholder="Min. 4 aksara" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-espresso mb-1">Sahkan PIN / Kata Laluan</label>
-            <input type="password" id="secConfirmPin" required minlength="4" placeholder="Ulang PIN..." class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
-          </div>
-        </div>
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <div class="flex gap-2">
-            <button type="submit" id="secSavePinBtn" class="px-4 py-2 rounded-xl bg-espresso hover:bg-espresso-dark text-linen text-xs font-semibold transition">
-              Aktifkan Kunci Argon2id
-            </button>
-            <button type="button" id="secLockNowBtn" onclick="lockAdminNow()" class="hidden px-3.5 py-2 rounded-xl bg-terracotta-soft text-terracotta text-xs font-semibold transition">
-              Kunci Sekarang
-            </button>
-          </div>
-          <button type="button" id="secDisableLockBtn" onclick="disableAdminLock()" class="hidden text-xs font-semibold text-clay hover:underline">
-            Matikan Kunci
-          </button>
-        </div>
-      </form>
-
-      <!-- Encrypted Backup (Argon2id + AES-256-GCM) -->
-      <div class="space-y-2.5 border-b border-sandBorder pb-4">
-        <p class="text-xs font-bold uppercase tracking-wider text-espresso">Penyulitan Data Sensitif (Argon2id + AES-256-GCM)</p>
-        <p class="text-[11px] text-espresso-muted leading-relaxed">
-          Muat turun atau pulihkan fail backup yang disulitkan menggunakan kekunci terbitan <strong>Argon2id</strong> (melindungi rekod PDPA pelanggan &amp; kewangan).
-        </p>
-        <div class="flex flex-col sm:flex-row gap-2">
-          <input type="password" id="secVaultPass" placeholder="Frasa laluan penyulitan (min. 6 aksara)..." class="flex-1 bg-linen/60 border border-sandBorder rounded-xl px-3 py-2 text-xs text-espresso outline-none focus:border-terracotta" />
-          <button type="button" onclick="exportEncryptedBackup()" class="px-3.5 py-2 rounded-xl bg-espresso hover:bg-espresso-dark text-linen text-xs font-semibold shrink-0 transition">
-            Eksport Disulitkan
-          </button>
-          <label class="px-3.5 py-2 rounded-xl bg-sand hover:bg-sandBorder text-espresso text-xs font-semibold text-center cursor-pointer shrink-0 transition">
-            Pulih (.enc)
-            <input type="file" accept=".json,.enc" onchange="importEncryptedBackup(event)" class="hidden" />
-          </label>
-        </div>
-      </div>
-
-      <!-- Static GitHub Pages Hash Generator -->
-      <div class="space-y-2.5">
-        <p class="text-xs font-bold uppercase tracking-wider text-espresso">Hash Kekal Argon2id Untuk GitHub Pages (Static HTML)</p>
-        <p class="text-[11px] text-espresso-muted leading-relaxed">
-          Jana hash <strong>Argon2id</strong> (PHC format) di bawah dan tampal ke dalam pemboleh ubah <code>STATIC_GITHUB_PIN_HASH</code> di dalam fail <code>js/auth.js</code> anda.
-        </p>
-        <div class="flex gap-2">
-          <input type="text" id="secStaticHashOutput" readonly placeholder="Klik 'Jana Hash' selepas isi PIN di atas..." class="flex-1 bg-linen border border-sandBorder rounded-xl px-3 py-2 text-[11px] font-mono text-espresso outline-none" />
-          <button type="button" onclick="generateStaticPinHash()" class="px-3 py-2 rounded-xl bg-sand hover:bg-sandBorder text-espresso text-xs font-semibold shrink-0">Jana Hash</button>
-          <button type="button" onclick="copyStaticPinHash()" class="px-3 py-2 rounded-xl bg-espresso text-linen text-xs font-semibold shrink-0">Salin</button>
-        </div>
-      </div>
-
-      <div class="flex justify-end pt-2 border-t border-sandBorder">
-        <button type="button" onclick="closeSecurityModal()" class="px-4 py-1.5 rounded-xl bg-sand hover:bg-sandBorder text-espresso text-xs font-semibold">Tutup</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 3. Firebase Admin Login & Native MFA (TOTP) Modal -->
-  <div id="adminAuthModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/70 backdrop-blur-sm p-4">
-    <div class="bg-alabaster rounded-3xl shadow-2xl border border-sandBorder max-w-md w-full p-6 sm:p-7 space-y-5">
-      <div class="flex items-start justify-between border-b border-sandBorder pb-3">
-        <div>
-          <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-terracotta">Firebase Identity Platform</p>
-          <h3 class="text-xl font-serif font-semibold text-espresso mt-0.5">Log Masuk Admin &amp; MFA</h3>
-        </div>
-        <button onclick="closeAdminAuthModal()" class="p-1.5 rounded-lg text-espresso-muted hover:bg-linen"><i data-lucide="x" class="w-5 h-5"></i></button>
-      </div>
-
-      <!-- Inline Error Alert -->
-      <div id="adminAuthError" class="hidden p-3 rounded-xl bg-clay-soft border border-clay/30 text-clay text-xs font-semibold"></div>
-
-      <!-- Notice when Firebase Config not set -->
-      <div id="adminAuthNoCfgBox" class="hidden p-4 rounded-2xl bg-amberSpa-soft/70 border border-amberSpa/40 text-xs space-y-2.5">
-        <p class="font-semibold text-espresso">Konfigurasi Firebase belum dimasukkan.</p>
-        <p class="text-espresso-light">Sila tampal kod <code>firebaseConfig</code> terlebih dahulu melalui panel Firebase Cloud Sync.</p>
-        <button type="button" onclick="closeAdminAuthModal(); openCloudSyncModal();" class="px-3.5 py-2 rounded-xl bg-espresso text-linen text-xs font-semibold">
-          Buka Tetapan Firebase
+        <button type="button" onclick="closeClientModal()" class="p-2 rounded-xl text-espresso-muted hover:bg-linen transition shrink-0">
+          <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
 
-      <!-- Step 1: Email & Password -->
-      <form id="adminLoginForm" class="space-y-3.5">
-        <div>
-          <label class="block text-xs font-semibold text-espresso mb-1">Emel Admin *</label>
-          <input type="email" id="adminLoginEmail" required autocomplete="email" placeholder="admin@sentuhanjelira.com" class="w-full bg-linen/60 border border-sandBorder rounded-xl px-3.5 py-2.5 text-sm text-espresso outline-none focus:border-terracotta" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-espresso mb-1">Kata Laluan *</label>
-          <input type="password" id="adminLoginPassword" required autocomplete="current-password" placeholder="Masukkan kata laluan..." class="w-full bg-linen/60 border border-sandBorder rounded-xl px-3.5 py-2.5 text-sm text-espresso outline-none focus:border-terracotta" />
-        </div>
-        <div class="pt-1 flex flex-col gap-2">
-          <button type="submit" id="adminLoginSubmitBtn" class="w-full bg-espresso hover:bg-espresso-dark text-linen font-semibold py-2.5 rounded-xl text-sm transition shadow-sm">
-            Log Masuk
-          </button>
-          <p class="text-[11px] text-espresso-muted text-center">
-            Jika MFA TOTP telah didaftarkan, kod 6-digit Authenticator akan diminta pada langkah seterusnya.
-          </p>
-        </div>
-      </form>
-
-      <!-- Step 2: 6-Digit TOTP Verification -->
-      <form id="adminMfaForm" class="hidden space-y-4">
-        <div class="p-3.5 rounded-2xl bg-linen border border-sandBorder text-xs space-y-1">
-          <p class="font-bold text-espresso flex items-center gap-1.5">
-            <i data-lucide="key-round" class="w-4 h-4 text-terracotta"></i>
-            Pengesahan 2-Langkah (TOTP Authenticator)
-          </p>
-          <p id="adminMfaHintText" class="text-espresso-muted">Buka aplikasi Authenticator anda dan masukkan kod 6-digit semasa.</p>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-espresso mb-1">Kod 6-Digit TOTP *</label>
-          <input type="text" id="adminMfaCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required placeholder="000000" class="w-full text-center tracking-[0.45em] font-mono text-xl font-bold bg-linen/70 border border-sandBorder rounded-xl px-4 py-3 text-espresso outline-none focus:border-terracotta" />
-        </div>
-        <div class="flex gap-2">
-          <button type="button" onclick="resetAdminAuthModalStep()" class="px-4 py-2.5 rounded-xl bg-sand hover:bg-sandBorder text-espresso text-xs font-semibold transition">
-            Kembali
-          </button>
-          <button type="submit" id="adminMfaSubmitBtn" class="flex-1 bg-terracotta hover:bg-terracotta-dark text-alabaster font-semibold py-2.5 rounded-xl text-sm transition shadow-sm">
-            Sahkan Kod MFA
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- 4. One-Time Admin TOTP QR Code Enrollment Modal -->
-  <div id="totpEnrollModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/70 backdrop-blur-sm p-4">
-    <div class="bg-alabaster rounded-3xl shadow-2xl border border-sandBorder max-w-md w-full p-6 sm:p-7 space-y-4 max-h-[92vh] overflow-y-auto">
-      <div class="flex items-start justify-between border-b border-sandBorder pb-3">
-        <div>
-          <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-terracotta">Pendaftaran Sekali Sahaja</p>
-          <h3 class="text-xl font-serif font-semibold text-espresso mt-0.5">Daftar Authenticator (TOTP)</h3>
-        </div>
-        <button onclick="closeTotpEnrollModal()" class="p-1.5 rounded-lg text-espresso-muted hover:bg-linen"><i data-lucide="x" class="w-5 h-5"></i></button>
+      <!-- Modal Mode Switcher (Profil 360° vs Sunting Maklumat) -->
+      <div id="c360ModeTabs" class="flex items-center gap-2 bg-linen p-1.5 rounded-2xl border border-sandBorder">
+        <button type="button" id="c360TabProfileBtn" data-c360-tab="profile" class="flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-espresso text-linen shadow-sm transition flex items-center justify-center gap-1.5">
+          <i data-lucide="user-round-search" class="w-3.5 h-3.5"></i>
+          <span>Paparan 360° &amp; Retensi</span>
+        </button>
+        <button type="button" id="c360TabEditBtn" data-c360-tab="edit" class="flex-1 py-2 px-3 rounded-xl text-xs font-semibold text-espresso hover:bg-sand/60 transition flex items-center justify-center gap-1.5">
+          <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+          <span>Sunting Profil &amp; PDPA</span>
+        </button>
       </div>
 
-      <div id="totpEnrollError" class="hidden p-3 rounded-xl bg-clay-soft border border-clay/30 text-clay text-xs font-semibold"></div>
+      <!-- ===================================================== -->
+      <!-- BAHAGIAN PAPARAN CLIENT 360° PROFILE (4 BAHAGIAN)     -->
+      <!-- ===================================================== -->
+      <div id="client360Section" class="space-y-5">
 
-      <!-- Email Verification Guard -->
-      <div id="totpVerifyEmailBox" class="hidden p-4 rounded-2xl bg-amberSpa-soft/70 border border-amberSpa/40 text-xs space-y-3">
-        <p class="font-bold text-espresso">Pengesahan Emel Diperlukan Sebelum Daftar MFA</p>
-        <p class="text-espresso-light leading-relaxed">
-          Firebase Identity Platform mewajibkan alamat emel admin disahkan terlebih dahulu sebelum mengaktifkan TOTP Authenticator.
-        </p>
-        <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="sendAdminEmailVerification()" class="px-3.5 py-2 rounded-xl bg-espresso text-linen text-xs font-semibold">
-            Hantar Emel Pengesahan
-          </button>
-          <button type="button" onclick="refreshTotpEnrollEligibility()" class="px-3.5 py-2 rounded-xl bg-sand text-espresso text-xs font-semibold">
-            Semak Semula Status
-          </button>
-        </div>
-      </div>
-
-      <!-- QR Code Generation & Verification Form -->
-      <form id="totpEnrollForm" class="hidden space-y-4">
-        <div class="p-4 rounded-2xl bg-linen border border-sandBorder text-center space-y-3">
-          <p class="text-xs text-espresso-light">
-            Imbas kod QR di bawah menggunakan <strong>Google Authenticator</strong>, <strong>Authy</strong>, atau <strong>Microsoft Authenticator</strong>.
-          </p>
-          <div id="totpQrContainer" class="mx-auto w-48 h-48 bg-alabaster p-2.5 rounded-2xl border border-sandBorder flex items-center justify-center">
-            <span class="text-xs text-espresso-muted">Menjana QR Code...</span>
+        <!-- 1. Kad Ringkasan Atas (3 Metrik) -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <!-- Metrik 1: Nilai Klien (LTV) -->
+          <div class="bg-linen/80 border border-sandBorder rounded-2xl p-4 space-y-1">
+            <div class="flex items-center justify-between text-[11px] font-semibold text-espresso-muted">
+              <span>Nilai Klien (LTV)</span>
+              <i data-lucide="coins" class="w-4 h-4 text-terracotta"></i>
+            </div>
+            <div id="c360LtvAmount" class="text-xl font-bold text-espresso">RM 0.00</div>
+            <p id="c360LtvSessions" class="text-[11px] text-espresso-muted">0 sesi direkodkan</p>
           </div>
-          <div class="space-y-1">
-            <p class="text-[10px] uppercase tracking-wider font-bold text-espresso-muted">Kekunci Rahsia Manual (Setup Key)</p>
-            <div class="flex items-center justify-center gap-1.5">
-              <code id="totpSecretKeyText" class="px-2.5 py-1 rounded-lg bg-alabaster border border-sandBorder text-[11px] font-mono font-bold text-espresso break-all">-</code>
-              <button type="button" onclick="copyTotpSecretKey()" class="px-2.5 py-1 rounded-lg bg-sand hover:bg-sandBorder text-espresso text-[11px] font-semibold shrink-0">Salin</button>
+
+          <!-- Metrik 2: Purata Kitaran -->
+          <div class="bg-linen/80 border border-sandBorder rounded-2xl p-4 space-y-1">
+            <div class="flex items-center justify-between text-[11px] font-semibold text-espresso-muted">
+              <span>Purata Kitaran</span>
+              <i data-lucide="repeat" class="w-4 h-4 text-terracotta"></i>
+            </div>
+            <div id="c360AvgCycle" class="text-xl font-bold text-espresso">30 hari</div>
+            <p id="c360AvgCycleSub" class="text-[11px] text-espresso-muted">Lalai 30 hari (1 sesi)</p>
+          </div>
+
+          <!-- Metrik 3: Status Retensi -->
+          <div class="bg-linen/80 border border-sandBorder rounded-2xl p-4 space-y-1.5">
+            <div class="flex items-center justify-between text-[11px] font-semibold text-espresso-muted">
+              <span>Status Retensi</span>
+              <i data-lucide="activity" class="w-4 h-4 text-terracotta"></i>
+            </div>
+            <div>
+              <span id="c360RetentionBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-sage-soft text-sage">
+                🟢 Aktif
+              </span>
+            </div>
+            <p id="c360RetentionSub" class="text-[11px] text-espresso-muted">Masih dalam kitaran rawatan</p>
+          </div>
+        </div>
+
+        <!-- 2. Bahagian Jangkaan Retensi & Tindakan Segera -->
+        <div class="bg-espresso text-linen rounded-2xl p-4 sm:p-5 space-y-3.5 shadow-sm">
+          <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+            <h4 class="text-xs font-bold uppercase tracking-[0.16em] text-terracotta-soft flex items-center gap-1.5">
+              <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+              Jangkaan Retensi &amp; Tindakan Segera
+            </h4>
+            <span id="c360LastVisitLabel" class="text-[11px] text-sand/80">Sesi Terakhir: -</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="bg-white/5 border border-white/10 rounded-xl p-3">
+              <span class="text-sand/75 block text-[11px]">Tarikh Jangkaan Tempahan Seterusnya</span>
+              <strong id="c360NextExpectedDate" class="text-sm text-alabaster mt-0.5 block">-</strong>
+            </div>
+            <div class="bg-white/5 border border-white/10 rounded-xl p-3">
+              <span class="text-sand/75 block text-[11px]">Tarikh Mula Follow-Up (5 Hari Awal)</span>
+              <strong id="c360FollowUpStartDate" class="text-sm text-terracotta-soft mt-0.5 block">-</strong>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+            <p id="c360WaHint" class="text-[11px] text-sand/80 leading-relaxed">
+              Mesej susulan diisi automatik dengan nama klien &amp; rawatan terakhir.
+            </p>
+            <a id="c360WaBtn" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-sage hover:opacity-90 text-alabaster text-xs font-semibold shadow-sm transition shrink-0">
+              <i data-lucide="message-circle" class="w-4 h-4"></i>
+              <span>Follow-Up WhatsApp</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- 3. Bahagian Atribusi Pemasaran & Trend Klien -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Atribusi Pemasaran -->
+          <div class="bg-linen/70 border border-sandBorder rounded-2xl p-4 space-y-3">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-terracotta border-b border-sandBorder pb-2 flex items-center gap-1.5">
+              <i data-lucide="megaphone" class="w-3.5 h-3.5"></i>
+              Atribusi Pemasaran
+            </h4>
+            <div class="space-y-2.5 text-xs">
+              <div>
+                <span class="text-espresso-muted block text-[11px]">Saluran Asal (Sesi Pertama)</span>
+                <span id="c360OriginalChannel" class="inline-block mt-1 px-2.5 py-1 rounded-lg bg-alabaster border border-sandBorder font-semibold text-espresso">Tidak direkod</span>
+              </div>
+              <div>
+                <span class="text-espresso-muted block text-[11px]">Usaha Convert (Closed Sale)</span>
+                <div id="c360ConversionEfforts" class="flex flex-wrap gap-1.5 mt-1">
+                  <span class="px-2.5 py-1 rounded-lg bg-alabaster border border-sandBorder text-espresso-muted">Tidak direkod</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Trend Lawatan -->
+          <div class="bg-linen/70 border border-sandBorder rounded-2xl p-4 space-y-3">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-terracotta border-b border-sandBorder pb-2 flex items-center gap-1.5">
+              <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i>
+              Trend Lawatan Klien
+            </h4>
+            <div class="space-y-2.5 text-xs">
+              <div class="space-y-1">
+                <div class="flex items-center justify-between">
+                  <span class="text-espresso-muted text-[11px]">Nisbah Incall vs Outcall</span>
+                  <span id="c360ModeRatioText" class="font-bold text-espresso">0% / 0%</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-sand overflow-hidden flex">
+                  <div id="c360IncallBar" class="h-full bg-espresso transition-all" style="width: 50%"></div>
+                  <div id="c360OutcallBar" class="h-full bg-terracotta transition-all" style="width: 50%"></div>
+                </div>
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-0.5">
+                <span class="text-espresso-muted text-[11px]">Rawatan Paling Kerap</span>
+                <span id="c360TopTreatment" class="font-semibold text-espresso text-right">-</span>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-espresso-muted text-[11px]">Hari / Waktu Lazim</span>
+                <span id="c360UsualDayTime" class="font-semibold text-espresso text-right">Tidak direkod</span>
+              </div>
             </div>
           </div>
         </div>
 
-        <div>
-          <label class="block text-xs font-semibold text-espresso mb-1">Label Peranti Authenticator</label>
-          <input type="text" id="totpDeviceLabel" value="Authenticator Admin" required class="w-full bg-linen/60 border border-sandBorder rounded-xl px-3.5 py-2 text-xs text-espresso outline-none focus:border-terracotta" />
+        <!-- 4. Garis Masa Sesi Rawatan (Treatment Timeline) & Pautan E-Consent -->
+        <div class="bg-alabaster border border-sandBorder rounded-2xl p-4 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-sandBorder pb-2.5">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-terracotta flex items-center gap-1.5">
+              <i data-lucide="history" class="w-3.5 h-3.5"></i>
+              Garis Masa Sesi Rawatan (Treatment Timeline)
+            </h4>
+            <!-- Petunjuk / Pautan Pantas E-Consent -->
+            <div id="c360ConsentQuickBox" class="flex items-center gap-2 text-[11px]"></div>
+          </div>
+
+          <div id="c360TimelineList" class="space-y-2.5 max-h-64 overflow-y-auto pr-1"></div>
+          <div id="c360TimelineEmpty" class="hidden py-6 text-center text-xs text-espresso-muted">
+            Belum ada rekod sesi rawatan bagi pelanggan ini.
+          </div>
         </div>
 
-        <div>
-          <label class="block text-xs font-semibold text-espresso mb-1">Masukkan Kod 6-Digit Untuk Mengesahkan *</label>
-          <input type="text" id="totpEnrollCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required placeholder="000000" class="w-full text-center tracking-[0.45em] font-mono text-xl font-bold bg-linen/70 border border-sandBorder rounded-xl px-4 py-2.5 text-espresso outline-none focus:border-terracotta" />
+        <div class="flex justify-end pt-1">
+          <button type="button" onclick="closeClientModal()" class="px-5 py-2 rounded-xl text-xs font-semibold bg-sand hover:bg-sandBorder text-espresso transition">Tutup</button>
         </div>
-
-        <div class="flex justify-end gap-2 pt-2 border-t border-sandBorder">
-          <button type="button" onclick="closeTotpEnrollModal()" class="px-4 py-2 rounded-xl bg-sand hover:bg-sandBorder text-espresso text-xs font-semibold transition">Batal</button>
-          <button type="submit" id="totpEnrollSubmitBtn" class="px-5 py-2 rounded-xl bg-espresso hover:bg-espresso-dark text-linen text-xs font-semibold transition">
-            Sahkan &amp; Aktifkan MFA
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- 5. Editable CRM: Add / Edit Client Profile Modal -->
-  <div id="clientModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-sm p-4">
-    <div class="bg-alabaster rounded-2xl shadow-xl border border-sandBorder max-w-lg w-full p-6 space-y-4 max-h-[92vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-sandBorder pb-3">
-        <div>
-          <h3 id="clientModalTitle" class="text-lg font-serif font-semibold text-espresso">Sunting Profil Pelanggan</h3>
-          <p class="text-xs text-espresso-muted">Lengkapkan maklumat yang lopong; perubahan diselaraskan ke jualan &amp; E-Consent.</p>
-        </div>
-        <button onclick="closeClientModal()" class="p-1.5 rounded-lg text-espresso-muted hover:bg-linen"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
 
-      <form id="clientEditForm" class="space-y-4">
+      <!-- ===================================================== -->
+      <!-- BORANG SUNTING / TAMBAH PROFIL PELANGGAN & PDPA       -->
+      <!-- ===================================================== -->
+      <form id="clientEditForm" class="hidden space-y-4">
         <input type="hidden" id="ceId" />
         <input type="hidden" id="ceOriginalName" />
 
@@ -1519,46 +270,7 @@
   </div>
 
   <!-- 6. Editable Sales Transaction Modal -->
-  <div id="saleEditModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-sm p-4">
-    <div class="bg-alabaster rounded-2xl shadow-xl border border-sandBorder max-w-2xl w-full p-6 space-y-4 max-h-[92vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-sandBorder pb-3">
-        <div>
-          <div class="flex items-center gap-2">
-            <h3 class="text-lg font-serif font-semibold text-espresso">Sunting Transaksi Jualan</h3>
-            <span id="seReceiptBadge" class="font-mono text-[11px] px-2 py-0.5 rounded-lg bg-sand text-espresso font-semibold"></span>
-          </div>
-          <p class="text-xs text-espresso-muted">Kemas kini butiran sesi, sumber klien, add-on, diskaun, caj outcall, atau tips.</p>
-        </div>
-        <button onclick="closeSaleEditModal()" class="p-1.5 rounded-lg text-espresso-muted hover:bg-linen"><i data-lucide="x" class="w-5 h-5"></i></button>
-      </div>
-
-      <form id="saleEditForm" class="space-y-4">
-        <input type="hidden" id="seId" />
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          <div>
-            <label class="block text-xs font-semibold text-espresso mb-1">Tarikh *</label>
-            <input type="date" id="seDate" required class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-espresso mb-1">Nama Pelanggan *</label>
-            <input type="text" id="seCustomer" list="customerDatalist" required class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-espresso mb-1">No. Telefon (601...)</label>
-            <input type="tel" id="sePhone" placeholder="60123456789" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-espresso mb-1">Emel (Pilihan)</label>
-            <input type="email" id="seEmail" placeholder="contoh@emel.com" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-espresso mb-1">Jenis Sesi *</label>
-            <select id="seSessionType" onchange="onEditSaleSessionTypeChange()" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta">
-              <option value="Incall">Incall (Di Pusat Rawatan)</option>
-              <option value="House Call">House Call (Outcall)</option>
-            </select>
-          </div>
+<!-- ... existing code ... -->
           <div>
             <label class="block text-xs font-semibold text-espresso mb-1">Kaedah Bayaran *</label>
             <select id="sePayment" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta">
@@ -1569,374 +281,29 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-espresso mb-1">Sumber Klien (Pemasaran)</label>
-            <select id="seSource" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta">
-              <option value="">-- Automatik / Tidak Dinyatakan --</option>
+            <label class="block text-xs font-semibold text-espresso mb-1">Sumber Klien <span class="font-normal text-espresso-muted">(Pilihan)</span></label>
+            <select id="seSource" name="sourceChannel" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta">
+              <option value="">-- Tidak direkod --</option>
               <option value="Instagram">Instagram</option>
               <option value="TikTok">TikTok</option>
-              <option value="WhatsApp / Rujukan">WhatsApp / Rujukan</option>
               <option value="Google Maps">Google Maps</option>
-              <option value="Facebook Ads">Facebook Ads</option>
-              <option value="Lain-lain / Walk-in">Lain-lain / Walk-in</option>
+              <option value="Referral">Referral</option>
+              <option value="Repeat Client">Repeat Client</option>
+              <option value="Lain-lain">Lain-lain</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-espresso mb-1">Usaha Convert <span class="font-normal text-espresso-muted">(Pilihan)</span></label>
+            <select id="seConversionEffort" name="conversionEffort" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta">
+              <option value="">-- Tidak direkod --</option>
+              <option value="Organik / Terus">Organik / Terus</option>
+              <option value="Follow-up WhatsApp">Follow-up WhatsApp</option>
+              <option value="Promosi Pakej Bundle">Promosi Pakej Bundle</option>
+              <option value="Kempen Iklan">Kempen Iklan</option>
             </select>
           </div>
         </div>
 
         <div>
           <label class="block text-xs font-semibold text-espresso mb-1">Treatment Formula (Auto-Selaras Stok)</label>
-          <select id="seFormula" onchange="onEditSaleFormulaChange()" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta">
-            <option value="">-- Rawatan Tersuai (Tiada Auto-Tolak) --</option>
-          </select>
-        </div>
-
-        <div class="bg-linen/60 border border-sandBorder rounded-2xl p-3.5 space-y-2">
-          <label class="text-xs font-semibold text-espresso flex items-center gap-1.5">
-            <i data-lucide="plus-square" class="w-3.5 h-3.5 text-terracotta"></i>
-            Servis Tambahan / Add-on
-          </label>
-          <div id="seAddonsContainer" class="flex flex-wrap gap-2"></div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-          <div id="seOutcallFeeWrap" class="hidden">
-            <label class="block text-xs font-semibold text-terracotta mb-1">Caj Outcall (RM)</label>
-            <input type="number" id="seOutcallFee" step="0.01" min="0" value="0.00" oninput="recalcEditSaleAmount()" class="w-full bg-terracotta-soft/30 border border-terracotta/40 rounded-xl px-3 py-2 text-sm text-espresso font-semibold outline-none focus:border-terracotta" />
-          </div>
-          <div>
-            <div class="flex items-center justify-between mb-1">
-              <label class="block text-xs font-semibold text-sage">Diskaun Rawatan</label>
-              <span id="seDiscountPreview" class="text-[10px] font-semibold text-sage hidden"></span>
-            </div>
-            <div class="flex rounded-xl overflow-hidden border border-sandBorder bg-linen/50 focus-within:border-terracotta">
-              <select id="seDiscountType" onchange="recalcEditSaleAmount()" class="bg-sand/70 text-espresso text-xs font-bold px-2 py-2 outline-none border-r border-sandBorder cursor-pointer">
-                <option value="RM">RM</option>
-                <option value="PCT">%</option>
-              </select>
-              <input type="number" id="seDiscountValue" step="0.01" min="0" value="0" oninput="recalcEditSaleAmount()" class="w-full bg-transparent px-2.5 py-2 text-sm text-espresso font-semibold outline-none" />
-            </div>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-amberSpa mb-1">Tips (RM)</label>
-            <input type="number" id="seTips" step="0.01" min="0" value="0.00" oninput="recalcEditSaleAmount()" class="w-full bg-amberSpa-soft/40 border border-amberSpa/40 rounded-xl px-3 py-2 text-sm text-espresso font-semibold outline-none focus:border-terracotta" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-espresso mb-1">Jumlah Bayaran (RM) *</label>
-            <input type="number" id="seAmount" step="0.01" min="0" required class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso font-semibold outline-none focus:border-terracotta" />
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-espresso mb-1">Catatan / Lokasi Outcall</label>
-          <input type="text" id="seNotes" placeholder="Catatan tambahan..." class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
-        </div>
-
-        <label class="flex items-start gap-2.5 p-3 rounded-xl bg-linen/70 border border-sandBorder cursor-pointer hover:border-terracotta/50 transition">
-          <input type="checkbox" id="seSkipStockDeduct" class="accent-terracotta mt-0.5 w-4 h-4 shrink-0" />
-          <div class="text-xs">
-            <span class="font-semibold text-espresso block">Rekod sahaja (Jangan tolak stok inventori)</span>
-            <span class="text-[11px] text-espresso-muted">Jika ditanda, suntingan transaksi ini tidak akan mengganggu baki stok inventori sedia ada.</span>
-          </div>
-        </label>
-
-        <div class="flex justify-end gap-2 pt-2 border-t border-sandBorder">
-          <button type="button" onclick="closeSaleEditModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-sand hover:bg-sandBorder text-espresso transition">Batal</button>
-          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold bg-espresso hover:bg-espresso-dark text-linen transition">Simpan Perubahan</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- 7. Confirmation Dialog Modal -->
-  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-sm p-4">
-    <div class="bg-alabaster rounded-2xl shadow-xl border border-sandBorder max-w-md w-full p-6 space-y-4">
-      <div class="flex items-start gap-3">
-        <div class="p-2.5 rounded-xl bg-clay-soft text-clay shrink-0">
-          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
-        </div>
-        <div class="space-y-1">
-          <h3 id="confirmTitle" class="text-base font-serif font-semibold text-espresso">Sahkan Tindakan</h3>
-          <p id="confirmMessage" class="text-xs text-espresso-light leading-relaxed"></p>
-        </div>
-      </div>
-      <div class="flex justify-end gap-2 pt-2 border-t border-sandBorder">
-        <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-sand hover:bg-sandBorder text-espresso transition">Batal</button>
-        <button type="button" id="confirmActionBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-clay hover:opacity-90 text-alabaster transition">Ya, Teruskan</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 8. Restock Modal (Weighted Average Cost / Purata Kos Berwajaran) -->
-  <div id="restockModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-sm p-4">
-    <div class="bg-alabaster rounded-2xl shadow-xl border border-sandBorder max-w-md w-full p-6 space-y-4 max-h-[92vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-sandBorder pb-3">
-        <div>
-          <h3 class="text-lg font-serif font-semibold text-espresso">Restock Bahan (WAC)</h3>
-          <p id="restockItemName" class="text-xs text-terracotta font-semibold mt-0.5"></p>
-        </div>
-        <button onclick="closeRestockModal()" class="p-1.5 rounded-lg text-espresso-muted hover:bg-linen"><i data-lucide="x" class="w-5 h-5"></i></button>
-      </div>
-
-      <form id="restockForm" class="space-y-4">
-        <input type="hidden" id="restockItemId" />
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-espresso mb-1">Kuantiti Tambah (<span id="restockUnitLabel">unit</span>) *</label>
-            <input type="number" id="restockQty" step="0.01" min="0.01" required placeholder="cth: 1000" oninput="updateRestockWacPreview()" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso font-semibold outline-none focus:border-terracotta" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-espresso mb-1">Jumlah Bayaran Sebenar (RM) *</label>
-            <input type="number" id="restockTotalCost" step="0.01" min="0" required placeholder="cth: 58.90" oninput="updateRestockWacPreview()" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso font-semibold outline-none focus:border-terracotta" />
-          </div>
-        </div>
-
-        <!-- Pratonton Purata Kos Berwajaran (WAC) -->
-        <div class="bg-linen border border-sandBorder rounded-xl p-3.5 space-y-1.5 text-xs">
-          <div class="flex justify-between">
-            <span class="text-espresso-muted">Kos/Unit Lama:</span>
-            <span id="rwOldCost" class="font-semibold text-espresso">RM 0.0000</span>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-espresso-muted">Kos/Unit Baharu (WAC):</span>
-            <span id="rwNewCost" class="font-bold text-terracotta">RM 0.0000</span>
-          </div>
-          <div class="pt-1.5 border-t border-sandBorder flex justify-between text-[11px]">
-            <span class="text-espresso-muted">Anggaran Baki Selepas Restock:</span>
-            <span id="rwNewStock" class="font-bold text-sage">0</span>
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-espresso mb-1">Rujukan / Nota</label>
-          <input type="text" id="restockNote" placeholder="Contoh: TikTok Shop Order #12345" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
-        </div>
-
-        <label class="flex items-start gap-2.5 p-3 rounded-xl bg-linen/70 border border-sandBorder cursor-pointer">
-          <input type="checkbox" id="restockRecordExpense" checked class="accent-terracotta mt-0.5 w-4 h-4 shrink-0" />
-          <div class="text-xs">
-            <span class="font-semibold text-espresso block">Rekodkan juga sebagai Perbelanjaan (LHDN)</span>
-            <span class="text-[11px] text-espresso-muted">Automatik masuk ke kategori Belian Bahan / Stok.</span>
-          </div>
-        </label>
-
-        <div class="flex justify-end gap-2 pt-2 border-t border-sandBorder">
-          <button type="button" onclick="closeRestockModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-sand hover:bg-sandBorder text-espresso transition">Batal</button>
-          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold bg-espresso hover:bg-espresso-dark text-linen transition">Sahkan Restock</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- 9. Editable Inventory Item Modal -->
-  <div id="inventoryEditModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-sm p-4">
-    <div class="bg-alabaster rounded-2xl shadow-xl border border-sandBorder max-w-md w-full p-6 space-y-4">
-      <div class="flex items-center justify-between border-b border-sandBorder pb-3">
-        <div>
-          <h3 class="text-lg font-serif font-semibold text-espresso">Sunting Item Inventori</h3>
-          <p class="text-xs text-espresso-muted">Kemas kini harga belian (Kos/Unit) dan paras stok.</p>
-        </div>
-        <button onclick="closeInventoryEditModal()" class="p-1.5 rounded-lg text-espresso-muted hover:bg-linen"><i data-lucide="x" class="w-5 h-5"></i></button>
-      </div>
-
-      <form id="inventoryEditForm" class="space-y-4">
-        <input type="hidden" id="ieId" />
-
-        <div>
-          <label class="block text-xs font-semibold text-espresso mb-1">Nama Bahan *</label>
-          <input type="text" id="ieName" required class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-espresso mb-1">Kos/Unit (RM) *</label>
-            <input type="number" id="ieCost" step="0.0001" min="0" required class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso font-semibold outline-none focus:border-terracotta" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-espresso mb-1">Unit *</label>
-            <select id="ieUnit" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta">
-              <option value="ml">ml</option>
-              <option value="pcs">pcs</option>
-              <option value="helai">helai</option>
-              <option value="gram">gram</option>
-              <option value="set">set / alatan</option>
-              <option value="botol">botol</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-3 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-espresso mb-1">Stok Semasa *</label>
-            <input type="number" id="ieStock" step="0.01" min="0" required class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-espresso mb-1">Min Stok *</label>
-            <input type="number" id="ieMin" min="0" required class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-espresso mb-1">Lead (Hari) *</label>
-            <input type="number" id="ieLead" min="1" required class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
-          </div>
-        </div>
-
-        <div class="flex justify-end gap-2 pt-2 border-t border-sandBorder">
-          <button type="button" onclick="closeInventoryEditModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-sand hover:bg-sandBorder text-espresso transition">Batal</button>
-          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold bg-espresso hover:bg-espresso-dark text-linen transition">Simpan Perubahan</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- 10. Editable Treatment Formula Modal -->
-  <div id="formulaEditModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-sm p-4">
-    <div class="bg-alabaster rounded-2xl shadow-xl border border-sandBorder max-w-xl w-full p-6 space-y-4 max-h-[92vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-sandBorder pb-3">
-        <div>
-          <h3 class="text-lg font-serif font-semibold text-espresso">Sunting Treatment Formula</h3>
-          <p class="text-xs text-espresso-muted">Tambah atau buang bahan/alatan serta ubah kuantiti &amp; harga rawatan.</p>
-        </div>
-        <button onclick="closeFormulaEditModal()" class="p-1.5 rounded-lg text-espresso-muted hover:bg-linen"><i data-lucide="x" class="w-5 h-5"></i></button>
-      </div>
-
-      <form id="formulaEditForm" class="space-y-4">
-        <input type="hidden" id="feId" />
-
-        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3.5">
-          <div class="sm:col-span-2">
-            <label class="block text-xs font-semibold text-espresso mb-1">Nama Rawatan / Pakej / Add-on *</label>
-            <input type="text" id="feName" required class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3.5 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-espresso mb-1">Kategori *</label>
-            <select id="feType" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta">
-              <option value="main">Rawatan Utama</option>
-              <option value="addon">Add-on / Tambahan</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-espresso mb-1">Harga Jualan (RM) *</label>
-            <input type="number" id="fePrice" step="0.01" min="0" required oninput="updateEditFormulaLiveSummary()" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3.5 py-2 text-sm text-espresso font-semibold outline-none focus:border-terracotta" />
-          </div>
-        </div>
-
-        <div class="space-y-2">
-          <div class="flex items-center justify-between">
-            <label class="text-xs font-semibold text-espresso">Bahan / Alatan Digunakan</label>
-            <button type="button" onclick="addEditFormulaIngredientRow()" class="text-xs font-semibold text-terracotta hover:underline flex items-center gap-1">
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Bahan / Alatan
-            </button>
-          </div>
-          <div id="feIngredientsContainer" class="space-y-2"></div>
-        </div>
-
-        <!-- Live COGS & Profit Summary -->
-        <div class="bg-linen border border-sandBorder rounded-xl p-3.5 grid grid-cols-3 gap-2 text-xs">
-          <div>
-            <span class="text-espresso-muted block">COGS / Sesi</span>
-            <span id="feLiveCogs" class="font-bold text-espresso">RM 0.00</span>
-          </div>
-          <div>
-            <span class="text-espresso-muted block">Untung Kasar</span>
-            <span id="feLiveProfit" class="font-bold text-sage">RM 0.00</span>
-          </div>
-          <div class="text-right">
-            <span class="text-espresso-muted block">Kapasiti Stok</span>
-            <span id="feLiveCap" class="font-bold text-terracotta">∞ Sesi</span>
-          </div>
-        </div>
-
-        <div class="flex justify-end gap-2 pt-2 border-t border-sandBorder">
-          <button type="button" onclick="closeFormulaEditModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-sand hover:bg-sandBorder text-espresso transition">Batal</button>
-          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold bg-espresso hover:bg-espresso-dark text-linen transition">Kemas Kini Formula</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- 11. Template Editor Modal -->
-  <div id="templateEditorModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-sm p-4">
-    <div class="bg-alabaster rounded-2xl shadow-xl border border-sandBorder max-w-2xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-sandBorder pb-3">
-        <div>
-          <h3 class="text-lg font-serif font-semibold text-espresso">Sunting Templat Borang Persetujuan</h3>
-          <p class="text-xs text-espresso-muted">Setiap simpanan menaikkan versi (v1 &rarr; v2). Rekod lama kekal sah dengan salinan teks asal.</p>
-        </div>
-        <button onclick="closeTemplateEditorModal()" class="p-1.5 rounded-lg text-espresso-muted hover:bg-linen"><i data-lucide="x" class="w-5 h-5"></i></button>
-      </div>
-      <form id="templateEditorForm" class="space-y-4">
-        <div>
-          <label class="block text-xs font-semibold text-espresso mb-1">Nama Borang</label>
-          <input type="text" id="teName" required class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm outline-none focus:border-terracotta" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-espresso mb-1">Pengenalan (Dwibahasa)</label>
-          <textarea id="teIntro" rows="2" required class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm outline-none focus:border-terracotta"></textarea>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-espresso mb-1">Soalan Sejarah Kesihatan (1 baris = 1 soalan)</label>
-          <textarea id="teQuestions" rows="6" required class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-xs font-mono outline-none focus:border-terracotta"></textarea>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-espresso mb-1">Teks Risiko &amp; Persetujuan</label>
-          <textarea id="teRisks" rows="3" required class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm outline-none focus:border-terracotta"></textarea>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-espresso mb-1">Pengesahan / Acknowledgements (1 baris = 1 kotak semak)</label>
-          <textarea id="teAcks" rows="4" required class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-xs font-mono outline-none focus:border-terracotta"></textarea>
-        </div>
-        <div class="flex justify-end gap-2 pt-2 border-t border-sandBorder">
-          <button type="button" onclick="closeTemplateEditorModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-sand text-espresso">Batal</button>
-          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold bg-espresso text-linen">Simpan Versi Baharu</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- 12. Consent Settings Modal -->
-  <div id="consentSettingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-sm p-4">
-    <div class="bg-alabaster rounded-2xl shadow-xl border border-sandBorder max-w-md w-full p-6 space-y-4">
-      <div class="flex items-center justify-between border-b border-sandBorder pb-3">
-        <h3 class="text-lg font-serif font-semibold text-espresso">Tetapan Domain &amp; Webhook</h3>
-        <button onclick="closeConsentSettingsModal()" class="p-1.5 rounded-lg text-espresso-muted hover:bg-linen"><i data-lucide="x" class="w-5 h-5"></i></button>
-      </div>
-      <form id="consentSettingsForm" class="space-y-4">
-        <div>
-          <label class="block text-xs font-semibold text-espresso mb-1">Domain Tersuai (Pilihan)</label>
-          <input type="url" id="csCustomDomain" placeholder="https://app.terapiku.com/consent/sign/" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm outline-none focus:border-terracotta" />
-          <p class="text-[11px] text-espresso-muted mt-1">Biarkan kosong untuk guna URL semasa aplikasi dengan <code>?consent=cs_...</code></p>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-espresso mb-1">Webhook WhatsApp API (Pilihan)</label>
-          <input type="url" id="csWebhookUrl" placeholder="https://hook.make.com/..." class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm outline-none focus:border-terracotta" />
-          <p class="text-[11px] text-espresso-muted mt-1">Menghantar POST JSON <code>{phone, message, name, signedAt}</code> secara automatik selepas tandatangan.</p>
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeConsentSettingsModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-sand text-espresso">Batal</button>
-          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold bg-espresso text-linen">Simpan Tetapan</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- 13. Official E-Consent PDF View Modal -->
-  <div id="viewConsentPdfModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-dark/60 backdrop-blur-sm p-4">
-    <div class="bg-alabaster rounded-2xl shadow-xl border border-sandBorder max-w-2xl w-full max-h-[92vh] overflow-y-auto flex flex-col">
-      <div class="flex items-center justify-between px-6 py-4 border-b border-sandBorder no-print sticky top-0 bg-alabaster z-10">
-        <h3 class="text-sm font-bold text-espresso">Dokumen Persetujuan Rasmi (Sedia Cetak / PDF)</h3>
-        <div class="flex items-center gap-2">
-          <button onclick="window.print()" class="px-3.5 py-1.5 rounded-xl bg-espresso hover:bg-espresso-dark text-linen text-xs font-semibold flex items-center gap-1.5 transition">
-            <i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak / Simpan PDF
-          </button>
-          <button onclick="closeViewConsentPdfModal()" class="p-1.5 rounded-lg text-espresso-muted hover:bg-linen"><i data-lucide="x" class="w-5 h-5"></i></button>
-        </div>
-      </div>
-      <div id="printConsentArea" class="p-6 sm:p-8 space-y-5 text-espresso text-xs sm:text-sm bg-alabaster"></div>
-    </div>
-  </div>
-
-  <!-- ========================================================= -->
-  <!-- MODUL ES UTAMA (GITHUB PAGES READY)                       -->
-  <!-- ========================================================= -->
-  <script type="module" src="./js/app.js"></script>
-</body>
-</html>
+<!-- ... existing code ... -->
