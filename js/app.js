@@ -1336,6 +1336,13 @@ function deleteSale(id) {
   );
 }
 
+function hasConsentForCustomer(customerName) {
+  const customerKey = String(customerName || '').trim().toLowerCase();
+  return Boolean(customerKey && state.consentRecords.some(
+    (record) => String(record.customerName || '').trim().toLowerCase() === customerKey
+  ));
+}
+
 function renderSales() {
   const typeFilter = document.getElementById('filterSaleType').value;
   const query = document.getElementById('filterSaleSearch').value.trim().toLowerCase();
@@ -1360,10 +1367,7 @@ function renderSales() {
 
   empty.classList.add('hidden');
   tbody.innerHTML = filtered.map((s) => {
-    const customerName = (s.customer || '').trim().toLowerCase();
-    const hasConsent = customerName && state.consentRecords.some(
-      (record) => (record.customerName || '').trim().toLowerCase() === customerName
-    );
+    const hasConsent = hasConsentForCustomer(s.customer);
 
     return `
     <tr class="hover:bg-linen/50 transition">
@@ -1941,11 +1945,45 @@ function openClientModal(clientName = '') {
   document.getElementById('cePdpaConsent').checked = c ? Boolean(c.pdpaConsent) : true;
   document.getElementById('ceMarketingConsent').checked = c ? (c.marketingConsent !== false) : true;
   document.getElementById('ceSyncNameWrap').classList.toggle('hidden', !clientName);
+  renderClient360Timeline(clientName);
 
   const modal = document.getElementById('clientModal');
   modal.classList.remove('hidden');
   modal.classList.add('flex');
   refreshIcons();
+}
+
+function renderClient360Timeline(clientName) {
+  const timeline = document.getElementById('c360TimelineList');
+  const empty = document.getElementById('c360TimelineEmpty');
+  if (!timeline || !empty) return;
+
+  const customerKey = String(clientName || '').trim().toLowerCase();
+  const sessions = customerKey
+    ? state.sales
+      .filter((sale) => String(sale.customer || '').trim().toLowerCase() === customerKey)
+      .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))
+    : [];
+
+  timeline.innerHTML = sessions.map((sale) => {
+    const hasConsent = hasConsentForCustomer(sale.customer);
+    return `
+      <article class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-linen border border-sandBorder">
+        <div class="min-w-0">
+          <div class="font-semibold text-espresso text-xs">${escapeHtml(sale.date || '-')} · ${escapeHtml(sale.receiptNo || '')}</div>
+          <div class="text-[11px] text-espresso-muted">${escapeHtml(sale.serviceName || 'Rawatan Tersuai')}</div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${hasConsent ? 'bg-sage-soft text-sage' : 'bg-amberSpa-soft text-amberSpa'}">
+            ${hasConsent ? '✅ E-Consent' : '⚠️ Belum Ada'}
+          </span>
+          <span class="text-xs font-bold text-espresso">${formatRM(sale.amount)}</span>
+        </div>
+      </article>
+    `;
+  }).join('');
+
+  empty.classList.toggle('hidden', sessions.length > 0);
 }
 
 function closeClientModal() {
