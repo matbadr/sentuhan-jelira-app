@@ -509,6 +509,19 @@
                   <label class="block text-xs font-semibold text-espresso mb-1">Tarikh Sesi *</label>
                   <input type="date" id="sDate" required class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
                 </div>
+                <!-- Pautan E-Consent (Auto-Fill Pelanggan) -->
+                  <div class="form-group mb-3">
+                    <label for="saleConsentId" class="block text-sm font-medium mb-1">
+                      Pautkan E-Consent Sedia Ada <span class="text-xs opacity-70">(Opsyenal)</span>
+                    </label>
+                    <select id="saleConsentId" name="consentId" class="w-full p-2.5 rounded-lg border">
+                      <option value="">-- Tiada / Belum Isi E-Consent --</option>
+                      <!-- Pilihan dijana secara automatik oleh js/app.js -->
+                    </select>
+                    <p id="saleConsentHint" class="text-xs mt-1 opacity-75">
+                      Pilih rekod E-Consent klien untuk mengisi Nama &amp; No. Telefon secara automatik.
+                    </p>
+                  </div>
                 <div>
                   <label class="block text-xs font-semibold text-espresso mb-1">Nama Pelanggan *</label>
                   <input type="text" id="sCustomer" list="customerDatalist" required onblur="autoFillSalePhone()" onchange="autoFillSalePhone()" placeholder="Contoh: Ahmad Faiz" class="w-full bg-linen/50 border border-sandBorder rounded-xl px-3 py-2 text-sm text-espresso outline-none focus:border-terracotta" />
@@ -668,6 +681,7 @@
                     <th class="py-2.5 px-3">Bayaran</th>
                     <th class="py-2.5 px-3 text-right">Jumlah (RM)</th>
                     <th class="py-2.5 px-3 text-center">Tindakan</th>
+                    <th class="text-left py-2 px-3">E-Consent</th>
                   </tr>
                 </thead>
                 <tbody id="salesTableBody" class="divide-y divide-sandBorder/60"></tbody>
@@ -1706,6 +1720,16 @@
             <h3 class="text-lg font-serif font-semibold text-espresso">Sunting Transaksi Jualan</h3>
             <span id="seReceiptBadge" class="font-mono text-[11px] px-2 py-0.5 rounded-lg bg-sand text-espresso font-semibold"></span>
           </div>
+          <!-- Pautan E-Consent (Suntingan Jualan) -->
+              <div class="form-group mb-3">
+                <label for="editSaleConsentId" class="block text-sm font-medium mb-1">
+                  Pautan E-Consent
+                </label>
+                <select id="editSaleConsentId" name="editConsentId" class="w-full p-2.5 rounded-lg border">
+                  <option value="">-- Tiada / Belum Dipautkan --</option>
+                  <!-- Pilihan dijana secara automatik oleh js/app.js -->
+                </select>
+              </div>
           <p class="text-xs text-espresso-muted">Kemas kini butiran sesi, sumber klien, usaha convert, add-on, diskaun, caj outcall, atau tips.</p>
         </div>
         <button type="button" onclick="closeSaleEditModal()" class="p-1.5 rounded-lg text-espresso-muted hover:bg-linen"><i data-lucide="x" class="w-5 h-5"></i></button>
