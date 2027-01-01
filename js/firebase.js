@@ -13,7 +13,10 @@ import {
   deleteApp
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
 import { getAuth } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
-import { getFirestore } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+import {
+  getFirestore,
+  initializeFirestore
+} from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 
 // Kunci simpanan tempatan & tetapan statik (pilihan untuk GitHub Pages)
 export const FIREBASE_CFG_KEY = 'niagatrack_firebase_cfg_v1';
@@ -41,6 +44,39 @@ export let app = null;
 export let auth = null;
 export let db = null;
 export let fbAppId = STATIC_WORKSPACE_ID;
+
+/**
+ * Menyemak sama ada dua konfigurasi Firebase merujuk kepada projek yang sama
+ * supaya instance [DEFAULT] tidak dipadam dan dicipta semula tanpa keperluan.
+ * @param {object|null} a
+ * @param {object|null} b
+ * @returns {boolean}
+ */
+function isSameFirebaseConfig(a, b) {
+  if (!a || !b) return false;
+  return (
+    String(a.apiKey || '') === String(b.apiKey || '') &&
+    String(a.projectId || '') === String(b.projectId || '') &&
+    String(a.appId || '') === String(b.appId || '')
+  );
+}
+
+/**
+ * Memulakan Firestore dengan auto-detect long polling bagi mengelakkan ralat
+ * Chrome QUIC (ERR_QUIC_PROTOCOL_ERROR) dan WebChannel 400 Bad Request.
+ * @param {object} firebaseApp
+ * @returns {object}
+ */
+function createFirestoreInstance(firebaseApp) {
+  try {
+    return initializeFirestore(firebaseApp, {
+      experimentalAutoDetectLongPolling: true,
+      useFetchStreams: false
+    });
+  } catch (_err) {
+    return getFirestore(firebaseApp);
+  }
+}
 
 /**
  * Menghuraikan input firebaseConfig sama ada dalam format JSON ketat
@@ -160,8 +196,17 @@ export async function initFirebaseCore(overrideConfig = null, overrideWorkspaceI
     return { app, auth, db, fbAppId };
   }
 
+  // Jika instance [DEFAULT] dengan konfigurasi sama sudah aktif, guna semula terus
+  // (mengelakkan ralat app/app-deleted & memutuskan sambungan Listen stream sedia ada)
+  if (app && auth && db && getApps().length > 0 && isSameFirebaseConfig(firebaseConfig, cfg)) {
+    fbAppId = (typeof globalThis.__app_id !== 'undefined' && globalThis.__app_id)
+      ? globalThis.__app_id
+      : sanitizeWorkspaceId(fbConfigStore.workspaceId);
+    return { app, auth, db, fbAppId };
+  }
+
   try {
-    // Padam aplikasi Firebase sedia ada sebelum inisialisasi semula
+    // Padam aplikasi Firebase sedia ada hanya apabila konfigurasi benar-benar berubah
     const existingApps = getApps();
     for (const existing of existingApps) {
       await deleteApp(existing);
@@ -170,7 +215,7 @@ export async function initFirebaseCore(overrideConfig = null, overrideWorkspaceI
     firebaseConfig = cfg;
     app = initializeApp(cfg);
     auth = getAuth(app);
-    db = getFirestore(app);
+    db = createFirestoreInstance(app);
     fbAppId = (typeof globalThis.__app_id !== 'undefined' && globalThis.__app_id)
       ? globalThis.__app_id
       : sanitizeWorkspaceId(fbConfigStore.workspaceId);
@@ -225,7 +270,7 @@ if (firebaseConfig && firebaseConfig.apiKey && firebaseConfig.projectId) {
     const existingApps = getApps();
     app = existingApps.length ? existingApps[0] : initializeApp(firebaseConfig);
     auth = getAuth(app);
-    db = getFirestore(app);
+    db = createFirestoreInstance(app);
   } catch (err) {
     console.warn('[Firebase] Auto-inisialisasi awal ditangguhkan:', err);
   }
