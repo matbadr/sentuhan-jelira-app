@@ -1359,7 +1359,13 @@ function renderSales() {
   }
 
   empty.classList.add('hidden');
-  tbody.innerHTML = filtered.map((s) => `
+  tbody.innerHTML = filtered.map((s) => {
+    const customerName = (s.customer || '').trim().toLowerCase();
+    const hasConsent = customerName && state.consentRecords.some(
+      (record) => (record.customerName || '').trim().toLowerCase() === customerName
+    );
+
+    return `
     <tr class="hover:bg-linen/50 transition">
       <td class="py-3 px-3 whitespace-nowrap">
         <div class="font-semibold text-espresso text-xs">${escapeHtml(s.date)}</div>
@@ -1371,6 +1377,11 @@ function renderSales() {
         <div class="font-semibold text-espresso">${escapeHtml(s.customer)}</div>
         ${s.phone ? `<div class="text-[11px] text-espresso-muted">${escapeHtml(s.phone)}</div>` : ''}
         ${s.notes ? `<div class="text-[11px] text-espresso-light italic mt-0.5">${escapeHtml(s.notes)}</div>` : ''}
+      </td>
+      <td class="py-3 px-3 text-center whitespace-nowrap">
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${hasConsent ? 'bg-sage-soft text-sage' : 'bg-amberSpa-soft text-amberSpa'}">
+          ${hasConsent ? '✅ E-Consent' : '⚠️ Belum Ada'}
+        </span>
       </td>
       <td class="py-3 px-3">
         <div class="font-medium text-espresso">${escapeHtml(s.serviceName || 'Rawatan Tersuai')}</div>
@@ -1399,7 +1410,8 @@ function renderSales() {
         <button onclick="deleteSale('${escapeHtml(s.id)}')" class="text-xs font-semibold text-clay hover:underline">Padam</button>
       </td>
     </tr>
-  `).join('');
+  `;
+  }).join('');
 }
 
 // =========================================================
